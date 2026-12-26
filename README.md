@@ -15,6 +15,21 @@ There are no accounts and no game server. Browsers talk to each other directly (
 [PeerJS](https://peerjs.com) service only introduces them to each other. If someone drops out, a bot plays for them
 after 30 seconds, and they get their seat back by joining again with the same link. If the host reloads, **Raum fortsetzen** reopens the room.
 
+## Around one table
+
+With two or more people on one device, the game adjusts itself: everyone bids and votes on one shared panel, deals close with a
+handshake, pranks stay hidden until the others look away, and invented reactions (“X giggles”) appear only for bots.
+**Einstellungen** on the start screen, or **Menü** during a game, changes any of this and also offers real dice, texts that wait for a tap,
+and a picture that turns towards whoever is playing when the device lies flat.
+
+Tapping a player shows everything they own on the map.
+
+## Three levels
+
+**Klassisch** has no surprises beyond the cards. **Chaos** adds Berta the cow, votes, events, pranks and the odd crumbling house.
+**Föhnsturm** adds floods, avalanches, earthquakes and more. Damage tends to hit the leaders, gifts tend to go to those behind,
+and rents rise from round 40.
+
 ## Hosting
 
 Plain static files, no build step. On GitHub: **Settings → Pages → Deploy from a branch → `main`, `/ (root)`**.
@@ -32,7 +47,7 @@ python3 -m http.server 8000
 | `texte.js` | Cards, votes, events, pranks and all sayings |
 | `game.js` | Rules, bots, screens, online host and guest |
 | `net.js` | Connection between browsers |
-| `board.js`, `modelle.js`, `stil-*.js` | 3D board, models and the three art styles |
+| `board.js`, `modelle.js`, `stil-*.js` | 3D board, models and the five art styles |
 
 ## Third-party code
 

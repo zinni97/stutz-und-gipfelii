@@ -13,12 +13,15 @@ const lager={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k
 const OLD=[0,1,2,3,4,5,7,8,9,11,12,13,14,15,16,17,18,20,21,22,23,24,26,27,28,30,31,29,33,35,36,37,39,41];
 function modern(g){if(!g?.pl)return g;if(g.v!==2){const mv=o=>Object.fromEntries(Object.entries(o).map(([i,v])=>[OLD[i],v]));
     g={...g,v:2,max:g.max??20,cow:OLD[g.cow]??20,own:mv(g.own),lvl:Object.fromEntries(Object.entries(mv(g.lvl)).map(([i,l])=>[i,l>3?5:l])),pl:g.pl.map((p,i)=>({...p,k:p.k??p.s,s:i,cash:Math.round(p.cash*2.4),pos:OLD[p.pos]??0}))}}
-  g.chaos=+g.chaos||0;g.pot??=0;g.pl.forEach(p=>{p.f??=FIGS[p.k].m;p.hand??=[]});return g}
+  g.chaos=+g.chaos||0;g.pot??=0;g.z??={};g.pl.forEach(p=>{p.f??=FIGS[p.k].m;p.hand??=[]});return g}
 const store={get(){try{return modern(JSON.parse(lager.get(KEY)))}catch{return null}},set(v){lager.set(KEY,v?JSON.stringify(on?.rolle==='host'?{...v,netz:{code:on.code,map:on.map,lob:on.lob}}:v):null)}};
 // Nach einem Neustart laufen alte Abläufe ins Leere
 const live=p=>{const r=run;return new Promise(ok=>p.then(v=>r===run&&ok(v)))};
 const wait=ms=>live(new Promise(r=>setTimeout(r,(B.calm?ms*.7:ms)/(B.speed||1))));
 function ton(f=620,n=1){if(!sound)return;try{actx??=new AudioContext();for(let i=0;i<n;i++)for(const[m,v]of[[1,.09],[1.51,.05],[2.7,.02]]){const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+i*.13;o.type='triangle';o.frequency.value=f*m*(1+i*.12);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.5)}}catch{}}
+// Dumpfes Rumpeln (tief) oder Rauschen von Wind und Wasser (hoch)
+function krach(f=130,d=1.1){if(!sound)return;try{actx??=new AudioContext();const n=Math.floor(actx.sampleRate*d),b=actx.createBuffer(1,n,actx.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*Math.sin(i/n*Math.PI)**.7;
+  const o=actx.createBufferSource(),t=actx.createBiquadFilter(),g=actx.createGain();o.buffer=b;t.type='lowpass';t.frequency.value=f;g.gain.value=f<300?.9:.22;o.connect(t).connect(g).connect(actx.destination);o.start()}catch{}}
 const bell=(f,n)=>{cast('bell',f,n);ton(f,n)};
 
 // ---------- Zufall ohne Wiederholung ----------
@@ -26,7 +29,9 @@ const misch=n=>{const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math
 // Zieht aus einem Stapel, der erst neu gemischt wird, wenn er leer ist
 function zieh(sack,k,n){let b=sack[k];if(!Array.isArray(b)||!(b=b.filter(i=>i<n)).length){b=misch(n);if(n>1&&b[n-1]===sack[k+'_'])b.reverse()}const i=b.pop();sack[k]=b;sack[k+'_']=i;return i}
 const mund={},karte=(k,l)=>l[zieh(G.bag??={},k,l.length)];
-const spr=(k,v={},l=SPRUCH[k])=>l[zieh(mund,k,l.length)].replace(/\{(\w)\}/g,(_,c)=>v[c]&&typeof v[c]==='object'?who(v[c]):v[c]??'');
+// Erfundene Reaktionen (Tilde am Anfang) entfallen je nach Einstellung, wenn es um echte Leute geht
+const still=v=>{const r=am('reakt');return r==='aus'||r==='bots'&&Object.values(v).some(p=>p?.hand&&!p.bot)};
+const spr=(k,v={},l=SPRUCH[k])=>{const s=still(v)&&l.filter(x=>x[0]!=='~');if(s?.length){l=s;k+='~'}return l[zieh(mund,k,l.length)].replace(/^~/,'').replace(/\{(\w)\}/g,(_,c)=>v[c]&&typeof v[c]==='object'?who(v[c]):v[c]??'')};
 
 // ---------- Regeln ----------
 const me=()=>G.pl[G.turn],alive=()=>G.pl.filter(p=>!p.out),who=p=>`<b>${esc(p.n)}</b>`;
@@ -34,9 +39,11 @@ const mine=s=>TILES.map((_,i)=>i).filter(i=>G.own[i]===s);
 const inGroup=g=>TILES.map((t,i)=>t.g===g&&t.p?i:-1).filter(i=>i>=0);
 const wirkt=()=>[G.law,G.ev].filter(Boolean),law=k=>wirkt().find(w=>w[k]!=null)?.[k];
 const rentText=t=>t.t==='line'?LINE_RENT[1]:ECO.werk[1]+' × Würfel';
+// Teuerung im Föhnsturm: ab Runde 40 alle zehn Runden 25 % mehr Miete, damit das enge Feld nicht ewig weiterspielt
+const teuer=()=>G.chaos>1&&G.round>=40?Math.floor(G.round/10-3)*25:0;
 function rent(i){const t=TILES[i],s=G.own[i];let r;const same=inGroup(t.g).filter(j=>G.own[j]===s).length;if(t.t==='line')r=LINE_RENT[same];else if(t.t==='werk')r=ECO.werk[same]*(G.dice||7);
   else{r=t.r[G.lvl[i]||0];if(!G.lvl[i]&&inGroup(t.g).every(j=>G.own[j]===s))r*=2}
-  for(const w of wirkt())if(w.miete){const[m,...g]=w.miete;if(!g.length||g.includes(t.g))r*=m}return Math.round(r/5)*5}
+  for(const w of wirkt())if(w.miete){const[m,...g]=w.miete;if(!g.length||g.includes(t.g))r*=m}if(G.z?.[i])r*=ZUSTAND[G.z[i].a].m;r*=1+teuer()/100;return Math.round(r/5)*5}
 const tens=x=>Math.round(x/10)*10,pick=a=>a[Math.floor(Math.random()*a.length)];
 const cost=i=>GROUPS[TILES[i].g].b||0,baumal=()=>wirkt().reduce((a,w)=>a*(w.bau??1),1),preis=i=>tens(cost(i)*baumal());
 const toll=()=>law('vignette')===0?0:ECO.toll,lohn=()=>ECO.pay+(law('lohn')||0);
@@ -55,54 +62,73 @@ const auto=p=>!!(p.bot||p.away);
 const here=p=>!p.bot&&(!on||(on.rolle==='host'?!on.map[p.s]:p.s===on.seat));
 const fern=p=>!auto(p)&&on?.rolle==='host'&&!!on.map[p.s];
 
+// ---------- Einstellungen für das Spiel am gleichen Tisch ----------
+// Was niemand anfasst, richtet sich danach, wie viele Leute an diesem Gerät spielen
+const tisch=(()=>{try{return JSON.parse(lager.get('stutz-tisch'))||{}}catch{return{}}})();
+const leute=()=>G&&$('setup').hidden?G.pl.filter(here).length:$('setup').dataset.z==='host'&&on?.lob?on.lob.filter(x=>x.k==='h').length:SEATS.filter((_,i)=>$('k'+i)?.value==='h').length;
+const VORGABE={reakt:n=>n>1?'bots':'alle',gemein:n=>n>1,geheim:n=>n>1,wuerfel:()=>false,warten:()=>false,flach:()=>false};
+const am=k=>tisch[k]??VORGABE[k](leute());
+// Gerät liegt flach auf dem Tisch: Die zweite Hälfte der Leute sitzt gegenüber und sieht das Bild umgedreht
+function drehe(p){const l=p&&am('flach')?G.pl.filter(here):[],v=l.length>1&&l.indexOf(p)>=Math.ceil(l.length/2);document.documentElement.classList.toggle('kopfstand',v);B.C.kopf=v}
+
 // ---------- Oberfläche ----------
 const kopf=p=>{let u='';try{u=B.portrait(p.f,SEATS[p.k].c)}catch{}return `<i class="kopf" style="background-color:${SEATS[p.k].c};background-image:url(${u})"></i>`};
 function draw(){cast('G',{...G,bag:0,nei:0});maleSpiel()}
-function maleSpiel(){$('round').textContent=[G.max?`Runde ${Math.min(G.round,G.max)} von ${G.max}`:`Runde ${G.round}`,G.ev&&`Heute: ${G.ev.n}`,G.law&&`Gesetz: ${G.law.n}`,G.pot&&`Gemeindekasse: ${G.pot}`].filter(Boolean).join(' | ');
-  $('players').innerHTML=G.pl.map(p=>{const l=mine(p.s);return `<button class="pl ${p.s===G.turn?'on':''} ${p.out?'out':''} ${p.off?'off':''}" data-s="${p.s}">${kopf(p)}<b>${esc(p.n)}${on&&here(p)?' <u>du</u>':''}</b><em>${p.out?'pleite':+p.cash}</em><small>${p.away?'im Funkloch, Bot spielt':p.off?'im Funkloch':p.wash?'in der Waschküche':l.length?l.length+(l.length>1?' Orte':' Ort')+', Vermögen '+worth(p):FIGS.find(f=>f.m===p.f)?.n||''}</small></button>`}).join('');
-  TILES.forEach((t,i)=>t.p&&seen[i]!==G.own[i]+'/'+G.lvl[i]&&(seen[i]=G.own[i]+'/'+G.lvl[i],B.setTile(i,G.own[i]==null?null:SEATS[G.pl[G.own[i]].k].c,G.lvl[i])))}
+function maleSpiel(){$('round').textContent=[G.max?`Runde ${Math.min(G.round,G.max)} von ${G.max}`:`Runde ${G.round}`,G.ev&&`Heute: ${G.ev.n}`,G.law&&`Gesetz: ${G.law.n}`,teuer()&&`Teuerung: +${teuer()} %`,G.pot&&`Gemeindekasse: ${G.pot}`].filter(Boolean).join(' | ');
+  $('players').innerHTML=G.pl.map(p=>{const l=mine(p.s);return `<button class="pl ${p.s===G.turn?'on':''} ${p.out?'out':''} ${p.off?'off':''}" data-s="${p.s}" aria-pressed="${besitzt===p.s}">${kopf(p)}<b>${esc(p.n)}${on&&here(p)?' <u>du</u>':''}</b><em>${p.out?'pleite':+p.cash}</em><small>${p.away?'im Funkloch, Bot spielt':p.off?'im Funkloch':p.wash?'in der Waschküche':l.length?l.length+(l.length>1?' Orte':' Ort')+', Vermögen '+worth(p):FIGS.find(f=>f.m===p.f)?.n||''}</small></button>`}).join('');
+  TILES.forEach((t,i)=>{if(!t.p)return;const z=G.z?.[i]?.a||null,k=G.own[i]+'/'+G.lvl[i];if(seen[i]!==k){seen[i]=k;B.setTile(i,G.own[i]==null?null:SEATS[G.pl[G.own[i]].k].c,G.lvl[i])}if(seen['z'+i]!==z){seen['z'+i]=z;B.zustand(i,z)}});
+  if(besitzt!=null)maleBesitz()}
 let seen={};
 function notiz(h){const o=$('log').lastElementChild;o.insertAdjacentHTML('afterbegin',`<li>${h}</li>`);while(o.children.length>8)o.lastChild.remove()}
 const log=h=>{cast('log',h);notiz(h)};
 let gezeigt='',liest=false;
-function zeig(h,l,ms=0){gezeigt=h;liest=ms>0;$('bar').hidden=false;$('bar').className=ms?'lesen':'';$('msg').innerHTML=h;$('opts').innerHTML='';$('uhr').innerHTML=ms?`<i style="animation-duration:${Math.round(ms)}ms"></i>`:'';if(l)notiz(h);inset()}
+function zeig(h,l,ms=0,steht=false){gezeigt=h;liest=ms>0;$('bar').hidden=false;$('bar').className=ms?'lesen':'';$('msg').innerHTML=h;$('opts').innerHTML='';$('uhr').innerHTML=ms&&!steht?`<i style="animation-duration:${Math.round(ms)}ms"></i>`:'';if(l)notiz(h);inset()}
 const say=(h,l=true)=>{cast('say',h,l,0);zeig(h,l)};
 // Lesezeit nach Textlänge. Ein Klick geht weiter, online erst, wenn alle geklickt haben
 const lesezeit=h=>Math.min(8500,Math.max(1700,900+h.replace(/<[^>]+>/g,'').length*44));
 let los=null;
+// «Texte bleiben stehen»: nur an einem einzigen Gerät, und nur solange noch jemand davor mitspielt
+const wartet=()=>!on&&am('warten')&&G.pl.some(p=>here(p)&&!p.out);
 const leser=()=>{if(!on)return['ich'];const l=Object.keys(on.map).filter(s=>on.con[on.map[s]]!=null&&!G.pl[s]?.away&&!G.pl[s]?.out);if(G.pl.some(here)||!l.length)l.push('ich');return l};
-function pause(ms){return live(new Promise(ok=>{const ja=new Set(),t=setTimeout(fin,ms/(B.speed||1));function fin(){clearTimeout(t);if(los===klick)los=null;ok()}function klick(s){ja.add(String(s));if(leser().every(x=>ja.has(x)))fin()}los=klick}))}
-function tell(h,l=true,extra=0){const ms=lesezeit(h)+extra;cast('say',h,l,ms/(B.speed||1));zeig(h,l,ms/(B.speed||1));return pause(ms)}
+function pause(ms){return live(new Promise(ok=>{const ja=new Set(),t=wartet()?0:setTimeout(fin,ms/(B.speed||1));function fin(){clearTimeout(t);if(los===klick)los=null;ok()}function klick(s){ja.add(String(s));if(leser().every(x=>ja.has(x)))fin()}los=klick}))}
+function tell(h,l=true,extra=0){const ms=lesezeit(h)+extra;cast('say',h,l,ms/(B.speed||1));zeig(h,l,ms/(B.speed||1),wartet());return pause(ms)}
 function weiter(){if(!liest)return;liest=false;$('bar').className='';if(on?.rolle==='gast'){NET.send({k:'weiter'});if(G.pl.filter(p=>!p.bot).length>1)$('uhr').innerHTML='<span>Die anderen lesen noch …</span>'}else{los?.('ich');if(los)$('uhr').innerHTML='<span>Die anderen lesen noch …</span>'}}
-$('bar').onclick=e=>{if(!e.target.closest('#opts'))weiter()};
+$('bar').onclick=e=>{if(e.target.isConnected&&!e.target.closest('#opts'))weiter()}; // ein eben gedrückter Knopf ist schon weg und darf den nächsten Text nicht wegklicken
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&liest&&!e.target.closest?.('button:not(#weiter),input,select')){e.preventDefault();weiter()}});
 // Antwortknöpfe. Kurze Sperre, damit ein Doppelklick auf «Weiter» nichts Falsches auslöst
 function knoepfe(l,cb){const t0=performance.now();$('opts').innerHTML=l.map((t,i)=>`<button class="${i?'':'main'}">${esc(t)}</button>`).join('');inset();
   [...$('opts').children].forEach((b,i)=>b.onclick=()=>{if(performance.now()-t0<260)return;$('opts').innerHTML='';cb(i)});$('opts').firstChild.focus?.({preventScroll:true})}
+// Tafel für alle an diesem Gerät. z: Zeilen {n:Name, c:Farbe, o:[[Text, gewählt, gesperrt]]}, f: [Text, gesperrt] für den Knopf am Schluss
+function feld(z,f,cb){const t0=performance.now(),d=document.createElement('div');d.className='tafel';
+  d.innerHTML=z.map((r,i)=>`<b>${r.c?`<i style="background:${r.c}"></i>`:''}${esc(r.n)}</b><span role="group" aria-label="${esc(r.n)}">${r.o.map((o,j)=>`<button type="button" data-z="${i}" data-o="${j}" ${o[1]!=null?`aria-pressed="${!!o[1]}"`:''} ${o[2]?'disabled':''}>${esc(o[0])}</button>`).join('')}</span>`).join('')+`<button type="button" class="main" data-z="-1" ${f[1]?'disabled':''}>${esc(f[0])}</button>`;
+  d.onclick=e=>{const b=e.target.closest('button');if(!b||performance.now()-t0<180)return;cb(+b.dataset.z,+b.dataset.o)};$('opts').replaceChildren(d);inset()}
+// Pro Zeile eine Wahl, dann abschliessen. z: [{n,c,o:[[Text,Wert]]}]. Ergibt die gewählten Werte
+function tafel(h,z,fertig){say(h,false);return live(new Promise(ok=>{const v=z.map(()=>-1);(function male(){feld(z.map((r,i)=>({...r,o:r.o.map((o,j)=>[o[0],v[i]===j])})),[fertig,v.includes(-1)],(i,j)=>{if(i<0){$('opts').innerHTML='';return ok(v.map((x,k)=>z[k].o[x][1]))}v[i]=j;male()})})()}))}
 let askId=0;
 const breit=()=>innerWidth>820;
 // Entscheid einholen: von Bots per ai(), sonst dort, wo die Person sitzt. o.deed zeigt dazu die Besitzurkunde
-function ask(p,h,opts,ai,o={}){if(auto(p)){say(o.bot||spr('denkt',{p}),false);return wait(o.ms||800).then(()=>ai?ai():opts[0][1])}
+function ask(p,h,opts,ai,o={}){if(p.s!=null&&!auto(p)&&here(p))drehe(p);if(auto(p)){say((o.mimik&&am('reakt')!=='aus'?`${who(p)} ${o.mimik}`:o.bot)||spr('denkt',{p}),false);return wait(o.ms||800).then(()=>ai?ai():opts[0][1])}
   const id=++askId,frage={id,s:p.s??-1,h,o:opts.map(x=>x[0]),deed:o.deed??null};cast('ask',frage);
-  return live(new Promise(ok=>{const fin=v=>{if(on)on.offen=null;cast('unask',id);if(o.deed!=null)$('deed').hidden=true;$('opts').innerHTML='';document.title=TITEL;ok(v)};
+  return live(new Promise(ok=>{const fin=v=>{if(!fern(p))licht();if(on)on.offen=null;cast('unask',id);if(o.deed!=null)$('deed').hidden=true;$('opts').innerHTML='';document.title=TITEL;ok(v)};
     if(on?.rolle==='host')on.offen={...frage,frage,fin:i=>fin(opts[i][1]),bot:()=>fin(ai?ai():opts[0][1])};
     zeig(h+(fern(p)?`<small class="eff">Wir warten auf ${who(p)}.</small>`:''),false);
     if(!fern(p)){if(o.deed!=null&&breit())deed(o.deed);knoepfe(opts.map(x=>x[0]),i=>fin(opts[i][1]))}
     else setTimeout(()=>{if(on?.offen?.id===id)knoepfe([`Bot für ${p.n} spielen lassen`],()=>{const q=on?.offen;if(q?.id===id){log(`Ein Bot springt für ${who(p)} ein.`);q.bot()}})},60000)}))}
 function deed(i){const t=TILES[i],d=$('deed'),o=G?.own[i],l=G?.lvl[i]||0,g=t.p&&GROUPS[t.g],pale=['#ffcc00','#ffffff','#7fb8d6','#e98a15'].includes(t.c);
   const rows=!t.p?'':'<dl>'+(t.t==='line'?[1,2,3,4].map(n=>[n+(n>1?' Linien':' Linie'),LINE_RENT[n],0]):t.t==='werk'?[1,2].map(n=>[n+(n>1?' Werke':' Werk'),`${ECO.werk[n]} × Würfel`,0]):LVL.map((n,j)=>[n,t.r[j],o!=null&&j===l])).map(([a,b,c])=>`<dt class="${c?'now':''}">Miete ${a}</dt><dd class="${c?'now':''}">${b}</dd>`).join('')+(!t.r?'':`<dt>Ausbau je Stufe</dt><dd>${cost(i)}</dd>`)+'</dl>'+(t.r&&ECO.full?`<p>Bauen darf, wem die ganze Region gehört (${inGroup(t.g).length} Orte).</p>`:'');
-  d.innerHTML=`<header style="background:${g?g.c:t.c};color:${pale?'#231314':'#fff'}"><small>${g?g.n:t.s}</small><h2>${t.n}</h2></header><div class="in"><p>${t.f}</p>${rows}${t.p?`<p>${o!=null?'Gehört '+who(G.pl[o]):'Zu haben für <b>'+t.p+' Stutz</b>'}</p>`:''}<button>Schliessen</button></div>`;
+  d.innerHTML=`<header style="background:${g?g.c:t.c};color:${pale?'#231314':'#fff'}"><small>${g?g.n:t.s}</small><h2>${t.n}</h2></header><div class="in"><p>${t.f}</p>${rows}${G?.z?.[i]?`<p class="zu">${ZUSTAND[G.z[i].a].n}: ${ZUSTAND[G.z[i].a].d} bis Ende Runde ${+G.z[i].u-1}</p>`:''}${t.p?`<p>${o!=null?'Gehört '+who(G.pl[o]):'Zu haben für <b>'+t.p+' Stutz</b>'}</p>`:''}<button>Schliessen</button></div>`;
   d.hidden=false;d.querySelector('button').onclick=()=>d.hidden=true}
 let jt=0;function joke(h){const c=$('card');if(!c.hidden&&!jt)return;clearTimeout(jt);c.className='';c.innerHTML=`<p style="margin:0">${h}</p>`;c.hidden=false;jt=setTimeout(()=>{c.hidden=true;jt=0},lesezeit(h)+800)}
 function zeigKarte(art,h){clearTimeout(jt);jt=0;const c=$('card');c.className=art;c.innerHTML=h;c.hidden=false}
 $('card').onclick=()=>{if(jt){clearTimeout(jt);jt=0;$('card').hidden=true}else weiter()};
 B.pick(u=>{if(u.joke){if(u.joke==='berta')ton(480,2);const l=[JOKES[u.joke],...(WITZE[u.joke]||[])];joke(l[zieh(mund,'w'+u.joke,l.length)])}else if(!document.body.classList.contains('setup'))deed(u.tile)});
-function inset(){const n=innerWidth<821,s=!$('setup').hidden;if(n)B.setInset(0,s?70:120,0,s?$('setup').offsetHeight+16:($('bar').offsetHeight||90)+70);else B.setInset(s?430:innerWidth>1100?230:120,20,s?70:innerWidth>1100?120:0,s?10:100)}
+function inset(){const n=innerWidth<821,s=!$('setup').hidden;const bz=!$('besitz').hidden;if(n)B.setInset(0,s?70:bz?$('besitz').offsetTop+$('besitz').offsetHeight:120,0,s?$('setup').offsetHeight+16:($('bar').offsetHeight||90)+70);else B.setInset(s?430:bz&&innerWidth>1300?330:innerWidth>1100?230:120,20,s?70:bz&&innerWidth<1301?300:innerWidth>1100?120:0,s?10:100)}
 addEventListener('resize',inset);
 const TITEL=document.title;
 
 // ---------- Brett: Bewegungen laufen überall mit ----------
-const zug={hop:(s,a)=>{cast('hop',s,a);return live(B.hop(s,a))},fly:(s,i)=>{cast('fly',s,i);return live(B.fly(s,i))},roll:(s,d)=>{cast('roll',s,d);return live(B.roll(s,d))},cow:i=>{cast('cow',i);return live(B.setCow(i))},weg:()=>{cast('dice');B.hideDice()}};
+const zug={hop:(s,a)=>{cast('hop',s,a);return live(B.hop(s,a))},fly:(s,i)=>{cast('fly',s,i);return live(B.fly(s,i))},roll:(s,d)=>{cast('roll',s,d);return live(B.roll(s,d))},cow:i=>{cast('cow',i);return live(B.setCow(i))},weg:()=>{cast('dice');B.hideDice()},
+  blick:o=>{cast('blick',o);B.C.ort=o},effekt:(a,i,x)=>{cast('effekt',a,i,x);const k={flut:900,boe:900,lawine:160,riss:140,beben:110}[a];if(k)krach(k,a==='beben'?1.6:1.2);return live(B.effekt(a,i,x))}};
 
 // ---------- Geld ----------
 async function pay(p,n,to){ // Notverkauf an die Bank zum halben Preis, bis es reicht
@@ -143,7 +169,7 @@ async function land(p){if(p.out)return;const i=p.pos,t=TILES[i];
       if(!ok)return gant(i,p);p.cash-=t.p;G.own[i]=p.s;bell(660,2);draw();return tell(spr('kauf',{p,t:t.n,x:t.p}))}
     if(o===p.s)return tell(spr('daheim',{p,t:t.n}));
     const w=G.pl[o];if(w.wash)return tell(spr('gratis',{p,w,t:t.n}));
-    const r=rent(i);if(!r)return tell(spr('nullmiete',{p,w,t:t.n}));
+    const r=rent(i);if(!r){const z=G.z[i];return tell(z&&ZUSTAND[z.a].s?spr('z'+z.a,{p,w,t:t.n},ZUSTAND[z.a].s):spr('nullmiete',{p,w,t:t.n}))}
     if(p.gut){p.gut--;draw();return tell(`${who(p)} legt den Gutschein auf den Tresen und spart in ${t.n} <b>${r} Stutz</b>. ${who(w)} liest das Kleingedruckte.`)}
     bell(330);await tell(spr(r>=700?'teuer':'miete',{p,w,t:t.n,x:r})+(Math.random()<.5&&ORTE[t.n]?' '+spr('o'+t.n,{},ORTE[t.n]):''));return pay(p,r,w)}
   if(t.t==='idea'||t.t==='post')return card(p,t.t==='post');
@@ -165,14 +191,24 @@ async function gant(i,first){const t=TILES[i],st=Math.max(10,Math.round(t.p/200)
   let hi=null,bid=0;const human=()=>[...inn].some(p=>!auto(p));
   const html=x=>`<b>Gant: ${t.n}</b> <small>${GROUPS[t.g].n}, Ladenpreis ${t.p}</small><div class="gant">${q.map(p=>`<span class="${p===hi?'hi':inn.has(p)?'':'weg'}"><i style="background:${SEATS[p.k].c}"></i>${esc(p.n)} <b>${inn.has(p)?said[p.s]||'…':'raus'}</b></span>`).join('')}</div>${x}`;
   bell(300,3);log(`Gant für ${t.n}.`);await tell(html(spr('gant')),false,-600);
-  for(let k=0;inn.size&&!(inn.size===1&&hi);k++){const p=q[k%q.length];if(!inn.has(p)||p===hi)continue;
+  const hier=q.filter(here),saal=am('gemein')&&hier.length>1&&!q.some(fern);
+  // Am gleichen Tisch: Alle bieten auf demselben Bild, wer zuerst tippt. Bots bieten dazwischen
+  if(saal){if(breit())deed(i);for(;;){const m=hi?bid+st:min;for(const p of[...inn])if(p!==hi&&(p.cash<m||auto(p)&&limit(p)<m))inn.delete(p);
+      const bots=[...inn].filter(p=>auto(p)&&p!==hi),da=[...inn].filter(p=>!auto(p));
+      if(bots.length&&(hi&&!auto(hi)||!da.length)){const p=pick(bots);say(html(spr('denkt',{p})),false);await wait(da.length?700:320);hi=p;bid=said[p.s]=Math.max(m,Math.min(m+st*Math.floor(Math.random()*4),tens(limit(p)-4),p.cash));bell(420);continue}
+      if(!da.some(p=>p!==hi)){if(bots.length)continue;break}
+      say(html(`<small>Bieten darf, wer zuerst tippt.</small>`),false);
+      const c=await live(new Promise(ok=>feld(da.map(p=>({n:`${p.n} (${p.cash})`,c:SEATS[p.k].c,o:[m,m+st*2,m+st*6].map(x=>[x,null,p===hi||x>p.cash])})),[bots.length?hi?'Niemand sonst am Tisch':'Niemand am Tisch bietet':hi?`Zuschlag an ${hi.n} für ${bid}`:'Niemand bietet'],(z,o)=>ok(z<0?null:[da[z],[m,m+st*2,m+st*6][o]]))));
+      $('opts').innerHTML='';if(c){hi=c[0];bid=said[hi.s]=c[1];bell(440)}else da.forEach(p=>p!==hi&&inn.delete(p))}
+    $('deed').hidden=true}
+  else   for(let k=0;inn.size&&!(inn.size===1&&hi);k++){const p=q[k%q.length];if(!inn.has(p)||p===hi)continue;
     const m=hi?bid+st:min;if(p.cash<m){inn.delete(p);continue}
     const own=inGroup(t.g).filter(j=>G.own[j]===p.s).length,o=[...new Set([m,m+st*2,m+st*6])].filter(x=>x<=p.cash);
     const c=await ask(p,html(`${who(p)}, was bietest du? <small>Du hast ${p.cash} Stutz und ${own} von ${inGroup(t.g).length} Orten der Region.</small>`),[...o.map(x=>[`${x} bieten`,x]),['Passen',0]],
       ()=>{const l=limit(p);return m>l?0:Math.min(m+st*Math.floor(Math.random()*Math.min(5,(l-m)/st/2+1)),tens(l-4))||0},{ms:human()?750:320,bot:html(spr('denkt',{p})),deed:i});
     if(c>=m){hi=p;bid=said[p.s]=c;bell(420+k*12)}else inn.delete(p)}
-  if(hi){hi.cash-=bid;G.own[i]=hi.s;bell(240,3);draw();return tell(spr('zuschlag',{p:hi,t:t.n,x:bid})+(bid<t.p*.7?spr('billig'):bid>t.p*1.4?spr('liebe'):'.'))}
-  return tell(spr('ohne',{t:t.n}))}
+  if(hi){hi.cash-=bid;G.own[i]=hi.s;bell(240,3);draw();return tell(spr('zuschlag',{p:hi,t:t.n,x:bid})+(bid<t.p*.7?spr('billig',{p:first}):bid>t.p*1.4?spr('liebe',{p:hi}):'.'))}
+  return tell(spr('ohne',{t:t.n,p:first}))}
 
 // ---------- Kuhhandel ----------
 // d: {from,to,give:[Felder von from],get:[Felder von to],cash: from zahlt an to (negativ: umgekehrt)}
@@ -216,18 +252,21 @@ async function botDeal(p){if(Math.random()<.45||!canDeal())return;G.nei??={};let
 async function offer(p,d){if(!gueltig(p,d))return{a:'«Das geht so nicht.»'};const q=G.pl[d.to];
   if(!d.give.length&&!d.get.length)return{a:'«Das ist kein Handel, das ist Smalltalk.»'};
   if(!fits(d))return{a:'«Und womit willst du das zahlen?»'};
+  if(handschlag(p,q)){tausche(d);return{ok:1}}
   if(!auto(q)){const y=await ask(q,`${who(q)}, einverstanden? ${dealText(d)}.<small class="eff">${effect(d)}</small>`,[['Abgemacht',1],['Nei, merci',0]],()=>0);if(!y||!gueltig(p,d)||!fits(d))return{a:'«Nei, merci.»'};tausche(d);return{ok:1}}
   if((tries[q.s]||0)>=3)return{a:SATT};
   const c=need(d);if(d.cash>=c){log(`${who(q)}: ${spr('ja')}`);tausche(d);return{ok:1}}
   tries[q.s]=(tries[q.s]||0)+1;if(tries[q.s]>=3)return{a:SATT};
   const mehr=Math.ceil((c-d.cash)*1.08/10)*10;
   return fits({...d,cash:d.cash+mehr})?{a:spr('mehr',{x:mehr}),mehr}:{a:spr('nein')}}
+// Sitzen beide am selben Gerät, gilt der Handschlag ohne Rückfrage
+const handschlag=(p,q)=>am('gemein')&&!auto(p)&&!auto(q)&&here(p)&&here(q);
 async function handel(p,pre){const ok=await verhandeln(p,pre);if(ok)await tell(letzter);return ok}
 function verhandeln(p,pre){if(!fern(p))return dialog(p,pre,d=>offer(p,d));
   say(`${who(p)} verhandelt …`,false);return live(new Promise(ok=>{on.dlg={s:p.s,pre,ok:v=>{if(on)on.dlg=null;NET.send({k:'handelx',a:[]},on?.con[on.map[p.s]]);ok(v)}};NET.send({k:'handel',a:[pre]},on.con[on.map[p.s]])}))}
 // Dialog für Menschen. sende(d) liefert die Antwort. Ergibt true, wenn gehandelt wurde
 let schliess=null;
-function dialog(p,pre,sende){const el=$('handel'),others=alive().filter(x=>x!==p);let q=pre?G.pl[pre.to]:others.find(x=>goods(x.s).length)||others[0],more=0,busy=false;$('bar').hidden=true;
+function dialog(p,pre,sende){const el=$('handel'),others=alive().filter(x=>x!==p);let q=pre?G.pl[pre.to]:others.find(x=>goods(x.s).length)||others[0],more=0,busy=false;$('bar').hidden=true;drehe(p);licht();
   return live(new Promise(ok=>{
     const end=schliess=v=>{schliess=null;el.hidden=true;$('bar').hidden=false;ok(v)};
     const num=k=>{const x=el.querySelector('#'+k),w=k==='h-a'?p:q;return Math.max(0,Math.min(w.cash,Math.round(+x.value||0)))};
@@ -238,34 +277,38 @@ function dialog(p,pre,sende){const el=$('handel'),others=alive().filter(x=>x!==p
       <div class="stutz"><label for="${id}">Stutz dazu <small>(hat ${+G.pl[s].cash})</small></label><button type="button" data-n="${id}" data-d="-50" aria-label="50 weniger">−</button><input id="${id}" type="number" inputmode="numeric" min="0" max="${+G.pl[s].cash}" step="10" value="${+cash}"><button type="button" data-n="${id}" data-d="50" aria-label="50 mehr">+</button></div></fieldset>`;
     const paint=o=>{el.innerHTML=`<h2>Kuhhandel</h2><p class="unter">Alles ist verhandelbar. Ausser Berta.</p>${others.length>1&&!pre?`<div class="mit" role="group" aria-label="Mit wem?">${others.map(x=>`<button type="button" data-q="${x.s}" aria-pressed="${x===q}"><i style="background:${SEATS[x.k].c}"></i>${esc(x.n)}</button>`).join('')}</div>`:''}
       <div class="zwei">${col(p.s,'give',`${esc(p.n)} gibt`,'h-a',o?.give||[],Math.max(0,o?.cash||0))}${col(q.s,'get',`${esc(q.n)} gibt`,'h-b',o?.get||[],Math.max(0,-(o?.cash||0)))}</div>
-      <p class="eff"></p><p class="ans" aria-live="polite"></p><div class="row"><button type="button" class="main" data-x="ok">Anbieten</button><button type="button" data-x="no">Abbrechen</button></div>`;el.hidden=false;hint()};
+      <p class="eff"></p><p class="ans" aria-live="polite"></p><div class="row"><button type="button" class="main" data-x="ok">${on?.rolle!=='gast'&&handschlag(p,q)?'Handschlag!':'Anbieten'}</button><button type="button" data-x="no">Abbrechen</button></div>`;el.hidden=false;hint()};
     el.oninput=hint;el.onchange=e=>{if(e.target.type==='number')e.target.value=num(e.target.id)};
     el.onclick=async e=>{const b=e.target.closest('button');if(!b||busy)return;
       if(b.dataset.q){q=G.pl[+b.dataset.q];const d=deal();return paint({give:d.give,cash:Math.max(0,d.cash)})}
       if(b.dataset.n){const x=el.querySelector('#'+b.dataset.n);x.value=Math.max(0,(+x.value||0)+ +b.dataset.d);x.value=num(x.id);return hint()}
       if(b.dataset.x==='no')return end(false);
       const d=deal();if(b.dataset.x==='mehr')d.cash+=more;
-      busy=true;if(!auto(q)){el.hidden=true;$('bar').hidden=false}const r=await live(sende(d));busy=false;if(schliess!==end)return;
+      busy=true;if(!auto(q)){el.hidden=true;$('bar').hidden=false}const r=await live(sende(d));busy=false;if(schliess!==end)return;drehe(p);
       if(r.ok)return end(true);$('bar').hidden=true;el.hidden=false;answer(r.a,r.mehr)};
     el.onkeydown=e=>{if(e.key==='Escape')end(false)};paint(pre);el.tabIndex=-1;el.scrollTop=0;el.focus({preventScroll:true})}))}
 
 async function build(p){for(;;){const l=buildable(p);if(!l.length)return;
   const c=await ask(p,'Was wird ausgebaut?',[...l.slice(0,6).map(i=>[`${TILES[i].n}: ${LVL[(G.lvl[i]||0)+1]} (${preis(i)})`,i]),['Fertig',-1]],()=>{const o=l.filter(i=>p.cash-preis(i)>=reserve(p)).sort((a,b)=>gain(b)-gain(a));return o.length&&baumal()<=1.2?o[0]:-1},{bot:`${who(p)} blättert in Bauplänen.`,ms:500});
-  if(c<0)return;p.cash-=preis(c);G.lvl[c]=(G.lvl[c]||0)+1;bell(700);draw();await tell(spr('bau',{p,t:TILES[c].n,x:LVL[G.lvl[c]]}))}}
+  if(c<0)return;p.cash-=preis(c);G.lvl[c]=(G.lvl[c]||0)+1;zug.effekt('bau',c);bell(700);draw();await tell(spr('bau',{p,t:TILES[c].n,x:LVL[G.lvl[c]]}))}}
 
 // ---------- Streiche: Handkarten im Chaos ----------
 function streich(p){const c=CHAOS[G.chaos];if(!c||p.hand.length>=c.max)return false;p.hand.push(Object.keys(STREICHE)[zieh(G.bag??={},'streich',Object.keys(STREICHE).length)]);return true}
 const opfer=(p,id)=>alive().filter(q=>q!==p&&(id==='wasch'?!q.wash:id==='znueni'?!q.skip&&!q.wash:id==='einsprache'?mine(q.s).some(i=>G.lvl[i]):id==='tausch'?q.pos!==p.pos&&!q.wash&&!p.wash:id==='pfiff'?!q.wash:true));
 const spielbar=(p,id)=>STREICHE[id].ziel?opfer(p,id).length>0:id==='schwarzbau'?buildable(p,1).length>0:id==='tunnel'?!p.wash:id==='gutschein'?!p.gut:id==='espresso'?!p.nochmal:true;
-async function streiche(p){const l=[...new Set(p.hand)].filter(id=>spielbar(p,id));if(!l.length){if(!auto(p))await tell('Keiner deiner Streiche passt gerade.',false);return}
-  const id=await ask(p,`Welcher Streich darf es sein?<div class="hand">${l.map(k=>`<span><b>${STREICHE[k].n}</b> ${STREICHE[k].d}</span>`).join('')}</div>`,[...l.map(k=>[STREICHE[k].n,k]),['Lieber nicht',null]],()=>pick(l),{bot:`${who(p)} kichert …`,ms:700});if(!id)return;
+const warumNicht=id=>({schwarzbau:'Du kannst gerade nirgends bauen.',tunnel:'Geht nicht aus der Waschküche.',gutschein:'Du hast schon einen.',espresso:'Einer pro Zug reicht.',einsprache:'Sonst hat noch niemand gebaut.'})[id]||'Passt gerade bei niemandem.';
+// Was auf dem Knopf steht: spielbare Streiche, und wenn nicht alle passen, auch wie viele auf der Hand sind
+const zahlStreiche=p=>{const n=p.hand.filter(id=>spielbar(p,id)).length;return n===p.hand.length?n:`${n} von ${p.hand.length}`};
+async function streiche(p){if(!auto(p)&&here(p)&&am('geheim')&&leute()>1&&!await ask(p,`Nur für ${who(p)}: Alle anderen schauen kurz aus dem Fenster.`,[['Streiche aufdecken',1],['Lieber nicht',0]]))return;
+  const alle=[...new Set(p.hand)],l=alle.filter(id=>spielbar(p,id)),zu=alle.filter(id=>!l.includes(id)),mal=id=>{const n=p.hand.filter(x=>x===id).length;return n>1?` (${n}×)`:''},max=CHAOS[G.chaos]?.max||0;if(auto(p)&&!l.length)return;
+  const id=await ask(p,`${l.length?'Welcher Streich darf es sein?':'Gerade passt keiner deiner Streiche.'}<div class="hand">${[...l,...zu].map(k=>`<span${l.includes(k)?'':' class="zu"'}><b>${STREICHE[k].n}${mal(k)}</b> ${STREICHE[k].d}${l.includes(k)?'':` <i>${warumNicht(k)}</i>`}</span>`).join('')}</div>${p.hand.length>=max?`<small class="eff">Deine Hand ist voll (${p.hand.length}). Neue Streiche gibt es erst wieder, wenn du einen spielst.</small>`:''}`,[...l.map(k=>[STREICHE[k].n+mal(k),k]),['Lieber nicht',null]],()=>pick(l),{mimik:'kichert …',ms:700});if(!id)return;
   let q=null;const S=STREICHE[id];
-  if(S.ziel){const o=opfer(p,id);q=o.length===1&&auto(p)?o[0]:await ask(p,`${S.n}: Wen trifft es?`,[...o.map(x=>[x.n,x]),['Niemanden',null]],()=>[...o].sort((a,b)=>worth(b)-worth(a))[Math.random()<.7?0:Math.floor(Math.random()*o.length)],{ms:400,bot:`${who(p)} reibt sich die Hände.`});if(!q)return}
+  if(S.ziel){const o=opfer(p,id);q=o.length===1&&auto(p)?o[0]:await ask(p,`${S.n}: Wen trifft es?`,[...o.map(x=>[x.n,x]),['Niemanden',null]],()=>[...o].sort((a,b)=>worth(b)-worth(a))[Math.random()<.7?0:Math.floor(Math.random()*o.length)],{ms:400,mimik:'reibt sich die Hände.'});if(!q)return}
   p.hand.splice(p.hand.indexOf(id),1);bell(620,3);let t='';
-  if(id==='einsprache'){const i=mine(q.s).filter(j=>G.lvl[j]).sort((a,b)=>G.lvl[b]-G.lvl[a])[0];G.lvl[i]--;q.cash+=cost(i)/2;t=TILES[i].n}
-  if(id==='schwarzbau'){const o=buildable(p,1),i=o.sort((a,b)=>gain(b)-gain(a))[0];G.lvl[i]=(G.lvl[i]||0)+1;t=TILES[i].n}
+  if(id==='einsprache'){const i=haus(q)[0];zug.blick(i);await zug.effekt('riss',i);G.lvl[i]--;q.cash+=cost(i)/2;t=TILES[i].n}
+  if(id==='schwarzbau'){const o=buildable(p,1),i=o.sort((a,b)=>gain(b)-gain(a))[0];zug.blick(i);await zug.effekt('bau',i);G.lvl[i]=(G.lvl[i]||0)+1;t=TILES[i].n}
   if(id==='znueni')q.skip=1;if(id==='gutschein')p.gut=1;if(id==='espresso')p.nochmal=1;draw();
-  await tell(spr('s'+id,{p,q,t},S.s));
+  await tell(spr('s'+id,{p,q,t},S.s));zug.blick(null);
   if(id==='kollekte')await pay(q,S.x,p);
   if(id==='pfiff'){let i=q.pos;const k=2+Math.floor(Math.random()*5);for(let j=0;j<k;j++)i=next(i,false);await moveCow(i)}
   if(id==='wasch')await toWash(q,2);
@@ -274,11 +317,11 @@ async function streiche(p){const l=[...new Set(p.hand)].filter(id=>spielbar(p,id
   draw()}
 
 // ---------- Ein Zug ----------
-async function throwDice(p){const d=[1,2].map(()=>1+Math.floor(Math.random()*6));say(`${who(p)} würfelt …`,false);await zug.roll(p.s,d);bell(420);return d}
+async function throwDice(p){const d=!auto(p)&&here(p)&&am('wuerfel')?await tafel(`${who(p)}, was zeigen die Würfel auf dem Tisch?`,[1,2].map(n=>({n:`${n}. Würfel`,o:[1,2,3,4,5,6].map(x=>[x,x])})),'Ziehen'):[1,2].map(()=>1+Math.floor(Math.random()*6));say(`${who(p)} würfelt …`,false);await zug.roll(p.s,d);bell(420);return d}
 async function turn(p){B.C.fs=p.s;cast('fs',p.s);tries={};
   if(auto(p)){await botDeal(p);if(p.hand.length&&Math.random()<(G.chaos>1?.6:.4))await streiche(p);if(p.out||alive().length<2)return}
   if(p.skip){p.skip=0;return tell(spr('aus',{p}))}
-  const mehr=(...o)=>[...o,...(buildable(p).length?[['Ausbauen',2]]:[]),...(canDeal()?[['Handeln',3]]:[]),...(p.hand.length?[[`Streich spielen (${p.hand.length})`,4]]:[])],tu=c=>c===2?build(p):c===3?handel(p):streiche(p);
+  const mehr=(...o)=>[...o,...(buildable(p).length?[['Ausbauen',2]]:[]),...(canDeal()?[['Handeln',3]]:[]),...(p.hand.length?[[`Streich spielen (${zahlStreiche(p)})`,4]]:[])],tu=c=>c===2?build(p):c===3?handel(p):streiche(p);
   let doubles=0;
   for(;;){
     let d;
@@ -294,7 +337,7 @@ async function turn(p){B.C.fs=p.s;cast('fs',p.s);tries={};
       d=await throwDice(p)}
     if(doubles<9&&d[0]===d[1]&&++doubles===3){await tell(spr('dreipasch',{p}));zug.weg();return toWash(p)}
     const zwei=d[0]===d[1]&&doubles<9,t30=law('t30'),n=G.dice=t30?Math.max(...d):d[0]+d[1];say(spr(zwei?'pasch':'wurf',{p,x:`${d[0]} und ${d[1]}`})+(t30?` Bei Tempo 30 zählt nur die ${n}.`:''),false);
-    if(zwei&&G.chaos&&streich(p)){log(`${who(p)} zieht für den Pasch einen Streich.`);draw()}
+    if(zwei&&G.chaos){log(streich(p)?`${who(p)} zieht für den Pasch einen Streich.`:`Kein Streich für den Pasch: ${who(p)} hat die Hand voll.`);draw()}
     await wait(1000);zug.weg();
     await move(p,n);await land(p);
     if(p.out||p.wash||p.skip||doubles===9||d[0]!==d[1]||alive().length<2)break}
@@ -303,36 +346,73 @@ async function turn(p){B.C.fs=p.s;cast('fs',p.s);tries={};
 
 // ---------- Rundenwechsel ----------
 async function vote(){const v=karte('gesetz',VOTES);let yes=0,no=0;bell(500,2);await tell(`Abstimmungssonntag! <b>${v.n}</b>: ${v.d}`);
-  for(const p of alive()){const y=auto(p)?Math.random()<.55:await ask(p,`<b>${v.n}</b>: ${v.d} Was stimmt ${who(p)}?`,[['Ja',1],['Nein',0]],()=>Math.random()<.55?1:0);y?yes++:no++}
+  const hier=am('gemein')?alive().filter(here):[],hand=new Map();
+  if(hier.length>1)(await tafel(`<b>${v.n}</b>: ${v.d} Wer ist dafür?`,hier.map(p=>({n:p.n,c:SEATS[p.k].c,o:[['Ja',1],['Nein',0]]})),'Auszählen')).forEach((y,i)=>hand.set(hier[i],y));
+  for(const p of alive()){const y=hand.has(p)?hand.get(p):auto(p)?Math.random()<.55:await ask(p,`<b>${v.n}</b>: ${v.d} Was stimmt ${who(p)}?`,[['Ja',1],['Nein',0]],()=>Math.random()<.55?1:0);y?yes++:no++}
   if(yes>no)G.law={...v,until:G.round+3};bell(500,3);draw();
   await tell(yes>no?`<b>${v.n}</b> angenommen mit ${yes} zu ${no}. Gilt drei Runden.`:`<b>${v.n}</b> abgelehnt, ${no} zu ${yes}. ${yes===no?'Das Ständemehr war dagegen.':'Es bleibt alles, wie es immer war.'}`)}
 async function ereignis(){const e=karte('ereignis',EVENTS),n=CHAOS[G.chaos].dauer;bell(560,2);
   if(!e.jetzt){G.ev={...e,until:G.round+n};draw();return tell(`<b>${e.n}!</b> ${e.d}${n>1?' Zwei Runden lang.':' Nur diese Runde.'}`)}
   await tell(`<b>${e.n}!</b> ${e.d}`);
   if(e.jetzt==='geld'){if(e.x>0)alive().forEach(p=>p.cash+=e.x);else for(const p of alive())topf(await pay(p,-e.x))}
-  if(e.jetzt==='zuegeln'){const l=alive().filter(p=>!p.wash),z=l.map(p=>p.pos);if(l.length>1){await Promise.all(l.map((p,i)=>zug.fly(p.s,z[(i+1)%l.length])));l.forEach((p,i)=>p.pos=z[(i+1)%l.length])}}
-  if(e.jetzt==='hagel'){const i=Object.keys(G.lvl).map(Number).filter(j=>G.lvl[j]>0&&G.own[j]!=null).sort((a,b)=>G.lvl[b]-G.lvl[a]||TILES[b].p-TILES[a].p)[0];if(i==null)await tell('Es steht aber noch gar kein Haus. Der Hagel zieht enttäuscht weiter.');else{const w=G.pl[G.own[i]];G.lvl[i]--;w.cash+=cost(i)/2;draw();await tell(`Es trifft ${TILES[i].n}. ${who(w)} sucht die Dachziegel zusammen und bekommt ${cost(i)/2} Stutz.`)}}
+  if(e.jetzt==='zuegeln'){zug.blick(-1);const l=alive().filter(p=>!p.wash),z=l.map(p=>p.pos);if(l.length>1){await Promise.all(l.map((p,i)=>zug.fly(p.s,z[(i+1)%l.length])));l.forEach((p,i)=>p.pos=z[(i+1)%l.length])}zug.blick(null)}
+  if(e.jetzt==='hagel'){const i=Object.keys(G.lvl).map(Number).filter(j=>G.lvl[j]>0&&G.own[j]!=null).sort((a,b)=>G.lvl[b]-G.lvl[a]||TILES[b].p-TILES[a].p)[0];if(i==null)await tell('Es steht aber noch gar kein Haus. Der Hagel zieht enttäuscht weiter.');else{const w=G.pl[G.own[i]];zug.blick(i);await zug.effekt('riss',i);G.lvl[i]--;w.cash+=cost(i)/2;draw();await tell(`Es trifft ${TILES[i].n}. ${who(w)} sucht die Dachziegel zusammen und bekommt ${cost(i)/2} Stutz.`);zug.blick(null)}}
   draw()}
+// Zwischenfälle. Jede Untat sucht sich ein Ziel und erzählt nachher, was passiert ist; ohne Ziel ergibt sie false
+const reich=()=>alive().sort((a,b)=>worth(b)-worth(a)); // vorne zuerst
+const los3=(l,f)=>{let g=l.map((_,i)=>f**i),x=Math.random()*g.reduce((a,b)=>a+b,0);return l[g.findIndex(y=>(x-=y)<0)]??l[0]}; // je weiter vorne in der Liste, desto wahrscheinlicher
+const haus=p=>mine(p.s).filter(i=>G.lvl[i]).sort((a,b)=>G.lvl[b]-G.lvl[a]||TILES[b].p-TILES[a].p);
+const orte=l=>l.map(i=>`<b>${TILES[i].n}</b>`).join(' und ');
+async function meldung(k,v,eff){const u=UNFUG[k];await tell(`<b>${u.n}</b> ${spr('u'+k,v,u.s)}<small class="eff">${eff}</small>`,false,500);log(`<b>${u.n}</b> ${eff}`)}
+const UNTAT={
+  async riss(){const w=reich().filter(p=>haus(p).length);if(!w.length)return false;const p=los3(w,.4),i=los3(haus(p),.6),n=Math.min(G.lvl[i],G.chaos>1&&Math.random()<.3?2:1);
+    zug.blick(i);await zug.effekt('riss',i);G.lvl[i]-=n;draw();await meldung('riss',{t:TILES[i].n},`${who(p)} verliert in <b>${TILES[i].n}</b> ${n>1?'zwei Stufen':'eine Stufe'}. Es steht noch: ${LVL[G.lvl[i]]}.`)},
+  async flut(){const l=reich(),c=WASSER.map(w=>({...w,o:w.t.filter(i=>G.own[i]!=null&&!G.z[i])})).filter(w=>w.o.length);if(!c.length)return false;const wert=w=>w.o.reduce((a,i)=>a+rent(i)*(G.own[i]===l[0].s?3:1),20),w=los3(c.sort((a,b)=>wert(b)-wert(a)),.55);
+    zug.blick(w.o[0]);w.o.forEach(i=>G.z[i]={a:'flut',u:G.round+2});draw();await zug.effekt('flut',w.o);
+    const i=w.o.filter(j=>G.lvl[j]).sort((a,b)=>G.lvl[b]-G.lvl[a])[0];if(i!=null){G.lvl[i]--;draw()}
+    await meldung('flut',{t:w.n},`Keine Miete in ${orte(w.o)} bis Ende Runde ${G.round+1}.${i!=null?` In ${TILES[i].n} schwimmt eine Ausbaustufe davon.`:''}`)},
+  async lawine(){const l=reich(),c=SCHNEE.filter(i=>G.own[i]!=null&&!G.z[i]).sort((a,b)=>rent(b)*(G.own[b]===l[0].s?3:1)-rent(a)*(G.own[a]===l[0].s?3:1));if(!c.length)return false;const i=los3(c,.6),fest=alive().filter(p=>p.pos===i&&!p.skip);
+    zug.blick(i);await zug.effekt('lawine',i);G.z[i]={a:'schnee',u:G.round+3};fest.forEach(p=>p.skip=1);draw();
+    await meldung('lawine',{t:TILES[i].n},`Keine Miete in <b>${TILES[i].n}</b> bis Ende Runde ${G.round+2}.${fest.length?` ${fest.map(who).join(' und ')} ${fest.length>1?'müssen':'muss'} schaufeln und ${fest.length>1?'setzen':'setzt'} einmal aus.`:''}`)},
+  async beben(){const w=alive().filter(p=>haus(p).length);if(w.length<2)return false;const l=w.map(p=>haus(p)[0]);zug.blick(-1);await zug.effekt('beben',l);l.forEach(i=>G.lvl[i]--);draw();await meldung('beben',{},`Eine Stufe weniger in ${l.map(i=>TILES[i].n).join(', ')}.`)},
+  async boe(){const l=alive().filter(p=>!p.wash);if(l.length<2)return false;const n=1+Math.floor(Math.random()*3),vor=Math.random()<.5;zug.blick(-1);zug.effekt('boe',vor?1:-1);
+    const z=l.map(p=>{let i=p.pos,geld=false;for(let k=0;k<n;k++){i=vor?next(i,false):prev(i);if(vor&&i===0)geld=true}return[p,i,geld]});await Promise.all(z.map(([p,i])=>zug.fly(p.s,i)));for(const[p,i,g]of z){p.pos=i;if(g)zahltag(p)}draw();
+    await meldung('boe',{},`Alle Figuren landen ${n} ${n>1?'Felder':'Feld'} weiter ${vor?'vorne':'hinten'}.`)},
+  async akten(){const l=reich(),p=l[0],a=goods(p.s);let best=[];for(const w of l.slice(1))for(const j of goods(w.s))for(const i of a){const q=TILES[i].p/TILES[j].p;if(TILES[i].g!==TILES[j].g&&q>=1&&q<=1.8)best.push([w,i,j])}if(!best.length)return false;const[w,i,j]=pick(best);
+    zug.blick(-1);await zug.effekt('akten',i,j);G.own[i]=w.s;G.own[j]=p.s;draw();await meldung('akten',{},`<b>${TILES[i].n}</b> gehört jetzt ${who(w)}, <b>${TILES[j].n}</b> gehört jetzt ${who(p)}.`)},
+  async strasse(){const l=reich(),p=l[0],a=goods(p.s).filter(i=>TILES[i].r);if(Object.keys(G.own).length<20||a.length<2)return false;const i=pick(a),t=TILES[i];zug.blick(i);await zug.effekt('riss',i);delete G.own[i];p.cash+=t.p;draw();
+    await meldung('strasse',{t:t.n},`${who(p)} erhält den Kaufpreis von ${t.p} Stutz zurück. <b>${t.n}</b> kommt unter den Hammer.`);await gant(i,l.at(-1))},
+  async ausgleich(){const l=reich(),p=l[0],w=l.at(-1),x=Math.min(900,tens(Math.min(p.cash*.4,(worth(p)-worth(w))*.09)));if(x<60)return false;zug.blick(-1);await zug.effekt('geld',p.s,w.s);p.cash-=x;w.cash+=x;bell(640,3);draw();await meldung('ausgleich',{},`${who(p)} überweist ${who(w)} <b>${x} Stutz</b>.`)},
+  async fest(){const l=reich().reverse().filter(p=>mine(p.s).some(i=>!G.z[i]));if(!l.length)return false;const p=los3(l,.35),i=los3(mine(p.s).filter(i=>!G.z[i]).sort((a,b)=>rent(b)-rent(a)),.6);G.z[i]={a:'fest',u:G.round+3};zug.blick(i);draw();bell(700,4);await zug.effekt('fest',i);
+    await meldung('fest',{t:TILES[i].n},`Dreifache Miete für ${who(p)} in <b>${TILES[i].n}</b> bis Ende Runde ${G.round+2}.`)},
+  async fron(){const l=reich().reverse().slice(0,2).filter(p=>buildable(p,1).length);if(!l.length)return false;const p=l[0],i=buildable(p,1).sort((a,b)=>gain(b)-gain(a))[0];zug.blick(i);await zug.effekt('bau',i);G.lvl[i]=(G.lvl[i]||0)+1;bell(700,3);draw();await meldung('fron',{t:TILES[i].n},`${who(p)} bekommt in <b>${TILES[i].n}</b> gratis: ${LVL[G.lvl[i]]}.`)},
+  async kiste(){const w=reich().at(-1),x=G.chaos>1?400:250;zug.blick(null);B.C.fs=w.s;cast('fs',w.s);await zug.effekt('kiste',w.s);w.cash+=x;bell(700,4);draw();await meldung('kiste',{w},`${who(w)} erhält <b>${x} Stutz</b>.`)}
+};
+async function unfug(){const l=Object.keys(UNTAT).filter(k=>k!==G.unf);for(let v=0;v<6&&l.length;v++){let x=Math.random()*l.reduce((a,k)=>a+UNFUG[k].g,0);const k=l.find(j=>(x-=UNFUG[j].g)<0)||l[0];
+    if(await UNTAT[k]()!==false){G.unf=k;break}l.splice(l.indexOf(k),1)}
+  zug.blick(null);draw()}
 async function runde(){for(const k of['law','ev'])if(G[k]&&G.round>=G[k].until){if(k==='law')log(`Das Gesetz «${G.law.n}» läuft aus.`);G[k]=null}
+  for(const i in G.z)if(G.round>=G.z[i].u)delete G.z[i];
   draw();if(G.round%2===0){const k=karte('klatsch',KLATSCH);cast('klatsch',k);klatsch(k)}
   const c=CHAOS[G.chaos];if(!c||alive().length<2)return;
-  await moveCow();if(G.round%c.nach===0){const l=alive().filter(streich);draw();if(l.length)log(`Neue Streiche für ${l.map(who).join(', ')}.`)}
+  await moveCow();if(G.round%c.nach===0){const l=alive().filter(streich);draw();if(l.length)log(`Neue Streiche für ${l.map(who).join(', ')}.`);const voll=alive().filter(p=>!l.includes(p));if(voll.length)log(`Hand voll, kein neuer Streich: ${voll.map(who).join(', ')}.`)}
+  if(teuer()&&G.round%10===0){bell(300,4);await tell(spr('teuerung',{x:teuer()}))}
   if(G.round%c.vote===0)await vote();else if(G.round%c.ev===0)await ereignis()}
 const klatsch=k=>{notiz(`<b>Dorfklatsch:</b> ${k}`);if(innerWidth<1101)joke(`<b>Dorfklatsch:</b> ${k}`)};
 async function play(){for(;;){
   if(alive().length<2||(G.max&&G.round>G.max))return finish();
-  const p=me();if(!p.out){draw();store.set(G);await turn(p);zug.weg()}
+  const p=me();if(!p.out){draw();store.set(G);await turn(p);zug.weg();const c=CHAOS[G.chaos];if(c&&alive().length>1&&Math.random()<c.unfug/alive().length)await unfug()}
   do{G.turn++;if(G.turn>=G.pl.length){G.turn=0;G.round++;if(!(G.max&&G.round>G.max)&&alive().length>1)await runde()}}while(me().out&&alive().length>1)}}
 async function finish(){store.set(null);const r=[...G.pl].sort((a,b)=>b.out-a.out?a.out-b.out:worth(b)-worth(a));G.turn=r[0].s;B.C.fs=r[0].s;cast('fs',r[0].s);draw();bell(520,5);
   const h=`Feierabend! ${who(r[0])} gewinnt mit einem Vermögen von <b>${worth(r[0])} Stutz</b> und wird zum Gemeindepräsidium gedrängt. ${r.slice(1).map((p,i)=>`${i+2}. ${esc(p.n)} (${p.out?'pleite':worth(p)})`).join(', ')}.`;
   await ask({bot:false},h,[['Nomol!',1]]);on?.rolle==='host'?lobbyAuf():menu()}
 
 // ---------- Kunststil und Ansicht ----------
-const NAMES={mini:'Miniaturwelt',holz:'Holzspielzeug',papier:'Scherenschnitt'};
+const NAMES={mini:'Miniaturwelt',holz:'Holzspielzeug',papier:'Scherenschnitt',plakat:'Reiseplakat',bijou:'Bijou'};
 $('stile').insertAdjacentHTML('beforeend',Object.entries(NAMES).map(([k,n])=>`<label><input type="radio" name="stil" id="s-${k}" value="${k}"><span style="background-image:url(bild-${k}.jpg)"></span>${n}</label>`).join(''));
 function stil(k){if(!NAMES[k])k='mini';document.documentElement.dataset.stil=k;B.setStyle(k);const r=$('s-'+k);if(r)r.checked=true;lager.set('stutz-gipfeli-stil',k);figuren();if(G&&$('setup').hidden)maleSpiel();inset()}
 $('stile').onchange=e=>stil(e.target.value);
-$('stil').onclick=()=>{const l=Object.keys(NAMES),k=l[(l.indexOf(B.style())+1)%3];stil(k);joke(`Kunststil: <b>${NAMES[k]}</b>`)};
+$('stil').onclick=()=>{const l=Object.keys(NAMES),k=l[(l.indexOf(B.style())+1)%l.length];stil(k);joke(`Kunststil: <b>${NAMES[k]}</b>`)};
 const tempo=v=>{B.speed=v;$('tempo').innerHTML=`<span>Tempo </span>${v}×`};
 $('tempo').onclick=()=>{if(on?.rolle==='gast')return joke('Das Tempo bestimmt, wer den Raum eröffnet hat.');tempo(B.speed===1?2:B.speed===2?4:1);cast('tempo',B.speed)};
 const tog=(b,v)=>$(b).setAttribute('aria-pressed',v);
@@ -341,7 +421,14 @@ $('follow').onclick=()=>setFollow(!B.C.follow);
 $('v2d').onclick=()=>{B.C.flat=!B.C.flat;tog('v2d',B.C.flat)};
 $('zin').onclick=()=>B.zoom(1.25);$('zout').onclick=()=>B.zoom(.8);
 $('snd').onclick=()=>{sound=!sound;tog('snd',sound);ton()};
-$('players').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const s=+b.dataset.s,p=G.pl[s],l=mine(s);joke(`${who(p)}<br>`+(l.length?l.map(i=>TILES[i].n+(G.lvl[i]?` (${LVL[G.lvl[i]]})`:'')).join(', '):'Besitzt noch nichts ausser guter Laune.')+(p.key?'<br>Hat einen Waschküchenschlüssel.':'')+(p.hand?.length?`<br>Streiche auf der Hand: ${p.hand.length}`:''))};
+// Figur in der Leiste antippen: alles, was ihr gehört, leuchtet auf dem Brett
+let besitzt=null;
+function licht(k=null){if(besitzt===k)return;besitzt=k;$('besitz').hidden=k==null;if(k==null)B.leuchte(null);if(G&&$('setup').hidden){if(k!=null)maleBesitz();[...$('players').children].forEach?.(b=>b.setAttribute('aria-pressed',+b.dataset.s===k))}inset()}
+function maleBesitz(){const p=G.pl[besitzt];if(!p)return licht();const l=mine(p.s),c=SEATS[p.k].c,gs=[...new Set(l.map(i=>TILES[i].g))].sort((a,b)=>Object.keys(GROUPS).indexOf(a)-Object.keys(GROUPS).indexOf(b));B.leuchte(l,c);
+  $('besitz').innerHTML=`<header><i style="background:${c}"></i><h2>${esc(p.n)}</h2><button type="button" aria-label="Schliessen">×</button></header><p>${+p.cash} Stutz bar, Vermögen ${worth(p)}${p.key?', Waschküchenschlüssel':''}${p.gut?', Übernachtungsgutschein':''}${p.hand?.length?`, ${p.hand.length} ${p.hand.length>1?'Streiche':'Streich'} auf der Hand`:''}</p>`+
+    (l.length?`<ul>${gs.map(g=>{const a=inGroup(g),h=l.filter(i=>TILES[i].g===g);return `<li class="${h.length===a.length?'voll':''}"><i style="background:${GROUPS[g].c}"></i><span><b>${h.map(i=>TILES[i].n+(G.lvl[i]?` (${LVL[G.lvl[i]]})`:'')).join(', ')}</b><small>${GROUPS[g].n}, ${h.length===a.length?'komplett':`${h.length} von ${a.length}`}</small></span></li>`}).join('')}</ul>`:'<p>Noch kein einziger Ort. Dafür auch keine Heizkosten.</p>')}
+$('besitz').onclick=e=>{if(e.target.closest('button'))licht()};
+$('players').onclick=e=>{const b=e.target.closest('[data-s]');if(b&&G)licht(+b.dataset.s===besitzt?null:+b.dataset.s)};
 
 // ---------- Startbildschirm: Plätze und Figuren ----------
 const sitz=SEATS.map((s,i)=>({f:FIGS[i].m}));
@@ -352,21 +439,34 @@ function figuren(){SEATS.forEach((_,i)=>{const e=$('f'+i);if(e)e.innerHTML=figKn
 function waehle(i,jetzt,weg,cb){const d=$('wahl');d.innerHTML=`<h2>Wer willst du sein?</h2><div>${FIGS.map(f=>`<button type="button" data-m="${f.m}" ${weg.includes(f.m)&&f.m!==jetzt?'disabled':''} aria-pressed="${f.m===jetzt}"><img src="${B.portrait(f.m,SEATS[i].c)}" alt="">${f.n}</button>`).join('')}</div>`;d.hidden=false;
   d.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;d.hidden=true;cb(b.dataset.m)};d.onkeydown=e=>{if(e.key==='Escape')d.hidden=true};d.querySelector('[aria-pressed=true]')?.focus()}
 $('seats').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const i=+b.dataset.f;waehle(i,sitz[i].f,[],m=>{const j=sitz.findIndex((s,k)=>k!==i&&s.f===m);if(j>=0)sitz[j].f=sitz[i].f;sitz[i].f=m;figuren()})};
-const ARTEN=['Würfeln, kaufen, ersteigern, handeln, bauen, kassieren. Ohne Überraschungen, ausser den Karten.','Berta blockiert Strassen, es wird abgestimmt, und jeder Pasch bringt einen Streich auf die Hand.','Jede Runde passiert etwas, und alle haben von Anfang an die Hand voller Streiche.'];
+const ARTEN=['Würfeln, kaufen, ersteigern, handeln, bauen, kassieren. Ohne Überraschungen, ausser den Karten.','Berta blockiert Strassen, es wird abgestimmt, jeder Pasch bringt einen Streich, und ab und zu bröckelt ein Haus.','Hochwasser, Lawinen, Erdbeben und Streiche ohne Ende. Wer vorne liegt, wird am liebsten getroffen.'];
 const artinfo=()=>{$('artinfo').textContent=ARTEN[modus()]};
 const modus=()=>$('m3').checked?2:$('m2').checked?1:0;
-const neu=(pl)=>{const c=CHAOS[modus()],g={pl:pl.map((x,s)=>({s,k:x.i,f:x.f,n:x.n,bot:x.k==='b',cash:ECO.start+s*ECO.head,pos:0,skip:0,wash:0,out:false,hand:[]})),own:{},lvl:{},turn:0,round:1,law:null,ev:null,pot:0,v:2,max:+$('len').value,chaos:modus(),cow:20};G=g;if(c)for(let k=0;k<c.hand;k++)g.pl.forEach(streich);return g};
-function schirm(z){$('setup').dataset.z=z;const o=$('wo');if(o)[...o.children].forEach?.(b=>b.setAttribute('aria-pressed',(b.dataset.w==='hier')===(z==='hier')))}
-function menu(z='hier'){run++;los=null;schliess=null;liest=false;B.C.wide=true;$('setup').hidden=false;document.body.classList.add('setup');document.body.classList.remove('gast');$('bar').hidden=$('deed').hidden=$('card').hidden=$('handel').hidden=$('wahl').hidden=true;B.hideDice();B.C.follow=false;document.title=TITEL;const s=store.get();$('resume').hidden=!s?.pl;$('resume').textContent=s?.netz?`Raum ${s.netz.code} fortsetzen`:'Weiterspielen';$('round').textContent='';schirm(z);if(z!=='hier')maleNetz();inset()}
+const neu=(pl)=>{const c=CHAOS[modus()],g={pl:pl.map((x,s)=>({s,k:x.i,f:x.f,n:x.n,bot:x.k==='b',cash:ECO.start+s*ECO.head,pos:0,skip:0,wash:0,out:false,hand:[]})),own:{},lvl:{},turn:0,round:1,law:null,ev:null,pot:0,z:{},v:2,max:+$('len').value,chaos:modus(),cow:20};G=g;if(c)for(let k=0;k<c.hand;k++)g.pl.forEach(streich);return g};
+function schirm(z){$('setup').dataset.z=z;tischinfo();const o=$('wo');if(o)[...o.children].forEach?.(b=>b.setAttribute('aria-pressed',(b.dataset.w==='hier')===(z==='hier')))}
+function menu(z='hier'){run++;if(!on)wach(false);los=null;schliess=null;liest=false;B.C.wide=true;$('setup').hidden=false;document.body.classList.add('setup');document.body.classList.remove('gast');$('bar').hidden=$('deed').hidden=$('card').hidden=$('handel').hidden=$('wahl').hidden=$('tisch').hidden=true;licht();drehe();B.C.ort=null;B.hideDice();B.C.follow=false;document.title=TITEL;const s=store.get();$('resume').hidden=!s?.pl;$('resume').textContent=s?.netz?`Raum ${s.netz.code} fortsetzen`:'Weiterspielen';$('round').textContent='';schirm(z);if(z!=='hier')maleNetz();inset()}
 function buehne(g){run++;schliess=null;B.C.wide=false;G=g;seen={};$('setup').hidden=true;document.body.classList.remove('setup');$('log').lastElementChild.innerHTML='';$('card').hidden=$('handel').hidden=$('deed').hidden=$('wahl').hidden=true;B.hideDice();
-  TILES.forEach((t,i)=>t.p&&B.setTile(i));B.clearPieces();G.pl.forEach(p=>B.addPiece(p.s,p.pos,p.f,SEATS[p.k].c));B.setCow(G.chaos?G.cow:null);setFollow(true)}
-function begin(g){buehne(g);draw();say('Hopp Schwiiz! Wer zuletzt pleite ist, gewinnt.');play()}
+  licht();B.C.ort=null;TILES.forEach((t,i)=>{if(t.p){B.setTile(i);B.zustand(i,null)}});B.clearPieces();G.pl.forEach(p=>B.addPiece(p.s,p.pos,p.f,SEATS[p.k].c));B.setCow(G.chaos?G.cow:null);setFollow(true)}
+function begin(g){buehne(g);wach(true);draw();say('Hopp Schwiiz! Wer zuletzt pleite ist, gewinnt.');play()}
 $('setup').onsubmit=e=>{e.preventDefault();const z=$('setup').dataset.z;if(z==='frei')return $('code')?.value?beitreten():eroeffnen();if(z==='gast')return;if(z==='host')return startOnline();
   const pl=SEATS.map((s,i)=>({i,k:$('k'+i).value,n:$('n'+i).value.trim()||s.n,f:sitz[i].f})).filter(x=>x.k);
   if(pl.length<2){$('k1').value='b';pl.push({i:1,k:'b',n:$('n1').value||'Vreni',f:sitz[1].f})}
   ton();begin(neu(pl))};
 $('resume').onclick=()=>{const s=store.get();if(!s?.pl)return;if(s.netz&&NET.geht())return fortsetzen(s);delete s.netz;s.pl.forEach(p=>{p.off=p.away=false});begin(s)};
-let raus=0;$('menu').onclick=()=>{if(!$('setup').hidden)return;if(on&&Date.now()-raus>3500){raus=Date.now();return joke(on.rolle==='host'?'Nochmals auf «Menü» tippen, um den Raum zu schliessen. Du kannst später mit demselben Code weitermachen.':'Nochmals auf «Menü» tippen, um das Spiel zu verlassen. Mit dem Code kommst du zurück.')}verlassen()};
+
+// ---------- Einstellungen (Startbildschirm und «Menü» im Spiel) ----------
+const REGLER=[['gemein','Gemeinsam bieten und abstimmen','Gant und Abstimmung auf einem Bild für alle, Kuhhandel gilt per Handschlag.'],['geheim','Streiche verdeckt halten','Vor dem Aufdecken schauen die anderen kurz weg.'],['wuerfel','Echte Würfel','Ihr würfelt auf dem Tisch und tippt die Augen ein.'],['warten','Texte bleiben stehen','Weiter geht es erst, wenn jemand tippt. Praktisch zum Vorlesen.'],['flach','Gerät liegt flach auf dem Tisch','Das Bild dreht sich zu der Person, die dran ist. Wer in der Liste weiter unten steht, sitzt gegenüber.']];
+function maleTisch(){const e=$('tisch'),sp=$('setup').hidden,gast=on?.rolle==='gast',n=leute();
+  e.innerHTML=`<h2>${sp?'Menü':'Einstellungen'}</h2>`+(gast?'<p>Wie gespielt wird, bestimmt, wer den Raum eröffnet hat.</p>':`<p>${n>1?`${n} Leute an diesem Gerät: Was dazu passt, ist schon eingeschaltet.`:'Für Runden, bei denen mehrere Leute an diesem Gerät sitzen.'}</p>
+    <label class="wahl"><span><b>Erfundene Reaktionen</b><small>Sätze wie «Vreni kichert» oder «Ueli nickt zufrieden»</small></span><select data-k="reakt">${[['alle','bei allen'],['bots','nur bei Bots'],['aus','keine']].map(([v,t])=>`<option value="${v}" ${am('reakt')===v?'selected':''}>${t}</option>`).join('')}</select></label>
+    ${REGLER.filter(r=>r[0]!=='warten'||!on).map(([k,t,d])=>`<label class="wahl"><span><b>${t}</b><small>${d}</small></span><input type="checkbox" data-k="${k}" ${am(k)?'checked':''}></label>`).join('')}`)+
+    `<div class="row"><button type="button" class="main" data-a="zu">${sp?'Weiterspielen':'Fertig'}</button>${sp?`<button type="button" data-a="raus">${on?.rolle==='host'?'Raum schliessen':'Spiel verlassen'}</button>`:''}</div>${sp?`<p class="fuss">${on?.rolle==='host'?'Mit demselben Code könnt ihr später weitermachen.':gast?'Mit dem Code kommst du zurück.':'Der Stand vom letzten Zug bleibt gespeichert.'}</p>`:''}`;tischinfo()}
+const tischinfo=()=>{const n=leute(),e=$('tischinfo');if(e)e.textContent=n>1?`${n} Leute an diesem Gerät`:'Mehrere Leute an einem Gerät?'};
+function tischAuf(){licht();maleTisch();$('tisch').hidden=false;$('tisch').scrollTop=0;$('tisch').querySelector('.main')?.focus({preventScroll:true})}
+$('tisch').onchange=e=>{const k=e.target.dataset.k;if(!k)return;tisch[k]=k==='reakt'?e.target.value:e.target.checked;lager.set('stutz-tisch',JSON.stringify(tisch));if(k==='flach'&&$('setup').hidden)drehe(me())};
+$('tisch').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;$('tisch').hidden=true;if(a==='raus')verlassen();else $('menu').focus?.({preventScroll:true})};
+$('tisch').onkeydown=e=>{if(e.key==='Escape')$('tisch').hidden=true};
+$('tischauf').onclick=tischAuf;$('menu').onclick=()=>{if($('setup').hidden)$('tisch').hidden?tischAuf():$('tisch').hidden=true};
 
 // ---------- Online ----------
 const geheim=(()=>{let t=null;try{t=sessionStorage.getItem('stutz-ich')}catch{}if(!t){t=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');try{sessionStorage.setItem('stutz-ich',t)}catch{}}return t})();
@@ -375,8 +475,8 @@ const FEHLER={raum:'Diesen Raum gibt es gerade nicht. Stimmt der Code?',netz:'Ke
 let netzMsg='';
 function verlassen(){if(on?.rolle==='gast')NET.send({k:'tschuess'});on=null;NET.zu();wach(false);menu()}
 // Bildschirm wach halten, sonst reisst auf dem Handy die Verbindung ab
-let wl=null;async function wach(v){try{if(v)wl=await navigator.wakeLock?.request('screen');else{await wl?.release();wl=null}}catch{}}
-document.addEventListener?.('visibilitychange',()=>{if(!document.hidden&&on)wach(true)});
+let wl=null,munter=false;async function wach(v){munter=v;try{if(v)wl=await navigator.wakeLock?.request('screen');else{await wl?.release();wl=null}}catch{}}
+document.addEventListener?.('visibilitychange',()=>{if(!document.hidden&&munter)wach(true)});
 addEventListener('beforeunload',e=>{if(on?.rolle==='host'&&on.phase==='spiel')e.preventDefault()});
 
 const lobbyBild=()=>({s:on.lob.map(x=>({k:x.k,n:x.n,f:x.f,da:x.k!=='o'||on.con[x.t]!=null})),modus:modus(),len:$('len').value});
@@ -437,14 +537,14 @@ $('netz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.
   if(a==='teilen'){const url=location.href.split('#')[0]+'#'+on.code;(navigator.share&&matchMedia('(pointer:coarse)').matches?navigator.share({title:'Stutz & Gipfeli',text:`Spiel mit! Raumcode ${on.code}`,url}):navigator.clipboard.writeText(url).then(()=>melde('Link kopiert. Jetzt in den Chat damit.'))).catch(e2=>{if(e2?.name!=='AbortError')melde(url)});return}
   if(b.dataset.f!=null){const i=+b.dataset.f,l=on.rolle==='host'?on.lob:on.lob.s;waehle(i,l[i].f,l.filter(x=>x.k).map(x=>x.f),m=>{if(!on)return;if(on.rolle==='gast')return NET.send({k:'figur',f:m});if(on.lob.some((x,j)=>j!==i&&x.k&&x.f===m))return;const leer=on.lob.find((x,j)=>j!==i&&x.f===m);if(leer)leer.f=on.lob[i].f;on.lob[i].f=m;maleLobby();lobbyAn()})}};
 $('netz').oninput=e=>{if(e.target.dataset.n!=null&&on?.rolle==='host'){on.lob[+e.target.dataset.n].n=e.target.value;lobbyAn()}};
-$('netz').onchange=e=>{if(e.target.dataset.k==null||on?.rolle!=='host')return;const i=+e.target.dataset.k,x=on.lob[i];x.k=e.target.value;x.t=null;x.n=x.k==='b'||x.k==='h'?SEATS[i].n:'';maleLobby();lobbyAn()};
-$('setup').onchange=e=>{artinfo();if(on?.rolle==='host'&&on.phase==='lobby'&&(e.target.name==='mode'||e.target.id==='len'))lobbyAn()};
+$('netz').onchange=e=>{if(e.target.dataset.k==null||on?.rolle!=='host')return;const i=+e.target.dataset.k,x=on.lob[i];x.k=e.target.value;x.t=null;x.n=x.k==='b'||x.k==='h'?SEATS[i].n:'';maleLobby();lobbyAn();tischinfo()};
+$('setup').onchange=e=>{artinfo();tischinfo();if(on?.rolle==='host'&&on.phase==='lobby'&&(e.target.name==='mode'||e.target.id==='len'))lobbyAn()};
 if($('wo'))$('wo').onclick=e=>{const w=e.target.closest('[data-w]')?.dataset.w;if(!w)return;if(w==='hier'){if(on)verlassen();else menu()}else if(!on){netzMsg='';menu('frei')}};
 
 // ---------- Gast: spielt ab, was der Gastgeber schickt ----------
 // Texte kommen von einem anderen Gerät: nur harmlose Auszeichnung durchlassen
 function rein(h){const d=new DOMParser().parseFromString(String(h),'text/html');(function w(n){for(const c of[...n.childNodes]){if(c.nodeType===3)continue;if(c.nodeType!==1||!/^(B|I|SMALL|DIV|SPAN|BR|H2|P|STRONG)$/.test(c.tagName)){c.remove();continue}for(const a of[...c.attributes])if(!(a.name==='class'||a.name==='style'&&/^background:#[0-9a-f]{6}$/i.test(a.value)))c.removeAttribute(a.name);w(c)}})(d.body);return d.body.innerHTML}
-const stand=g=>{g.pl.forEach(p=>{for(const k of['s','k','cash','pos','wash','skip'])p[k]=+p[k]||0;if(!FIGS.some(f=>f.m===p.f))p.f=FIGS[0].m;p.k%=SEATS.length});return g};
+const stand=g=>{g.pl.forEach(p=>{for(const k of['s','k','cash','pos','wash','skip'])p[k]=+p[k]||0;if(!FIGS.some(f=>f.m===p.f))p.f=FIGS[0].m;p.k%=SEATS.length});g.z=Object.fromEntries(Object.entries(g.z||{}).filter(([i,z])=>TILES[i]?.p&&ZUSTAND[z?.a]).map(([i,z])=>[i,{a:z.a,u:+z.u||0}]));return g};
 const reihe=[];let dran=false,antw={},an=0;
 function vomHost(m){if(on?.rolle!=='gast')return;if(m.k==='antwort'){antw[m.a[0]]?.(m.a[1]);delete antw[m.a[0]];return}
   if(m.k==='start'||m.k==='lobby'||m.k==='nein')reihe.length=0;reihe.push(m);pumpe()}
@@ -455,10 +555,10 @@ const SPIEL={
   lobby(l,seat,code){on.lob=l;on.seat=seat;on.code=code;if(on.phase!=='lobby'||$('setup').hidden||$('setup').dataset.z!=='gast'){on.phase='lobby';netzMsg='';menu('gast');wach(true)}else maleNetz()},
   start(x){on.phase='spiel';on.seat=x.seat;on.tempo=x.tempo;tempo(x.tempo);buehne(stand(x.G));document.body.classList.add('gast');B.C.fs=x.fs;maleSpiel();wach(true);zeig(rein(x.h||''),false);if(x.card)SPIEL.card(...x.card);if(x.frage)SPIEL.ask(x.frage);if(x.seat<0)joke('Du schaust zu. Popcorn nicht vergessen.')},
   G(g){G=stand(g);maleSpiel()},say(h,l,ms){zeig(rein(h),l,ms)},log(h){notiz(rein(h))},bell:ton,klatsch(k){klatsch(rein(k))},
-  hop(s,a){G.pl[s].pos=a[a.length-1];return B.hop(s,a)},fly(s,i){G.pl[s].pos=i;B.fly(s,i)},roll:(s,d)=>B.roll(s,d),cow:i=>{B.setCow(i)},dice(){B.hideDice()},fs(s){B.C.fs=s},tempo(v){on.tempo=v;tempo(v)},
+  hop(s,a){G.pl[s].pos=a[a.length-1];return B.hop(s,a)},fly(s,i){G.pl[s].pos=i;B.fly(s,i)},roll:(s,d)=>B.roll(s,d),cow:i=>{B.setCow(i)},dice(){B.hideDice()},fs(s){B.C.fs=s},blick(o){B.C.ort=o==null?null:+o},effekt(a,i,x){const k={flut:900,boe:900,lawine:160,riss:140,beben:110}[a];if(k)krach(k,a==='beben'?1.6:1.2);return B.effekt(a,i,x)},tempo(v){on.tempo=v;tempo(v)},
   card(a,h){zeigKarte(a==='post'?'post':'idea',rein(h))},cardx(){$('card').hidden=true},
   ask(f){on.frage=f.id;const ich=f.s===on.seat,p=G.pl[f.s];zeig(rein(f.h)+(!ich&&p?`<small class="eff">Wir warten auf ${who(p)}.</small>`:!p?'<small class="eff">Wir warten auf den Gastgeber.</small>':''),false);if(!ich)return;
-    if(f.deed!=null&&breit()&&TILES[f.deed])deed(f.deed);if(document.hidden)document.title='● Du bist dran!';ton(560,2);knoepfe(f.o,i=>{document.title=TITEL;$('deed').hidden=true;NET.send({k:'ans',id:f.id,i})})},
+    if(f.deed!=null&&breit()&&TILES[f.deed])deed(f.deed);if(document.hidden)document.title='● Du bist dran!';ton(560,2);knoepfe(f.o,i=>{licht();document.title=TITEL;$('deed').hidden=true;NET.send({k:'ans',id:f.id,i})})},
   unask(id){if(on.frage===id){$('opts').innerHTML='';$('deed').hidden=true;document.title=TITEL}},
   handel(pre){const p=G.pl[on.seat];ton(520,2);dialog(p,pre||undefined,d=>new Promise(ok=>{const n=++an;antw[n]=ok;NET.send({k:'offer',n,d})})).then(ok=>{if(!ok)NET.send({k:'schluss'})})},
   handelx(){schliess?.(true)}

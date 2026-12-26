@@ -70,3 +70,26 @@ function modelle(h, T, anim) {
   const flag=(p,c)=>{cyl(.035,.035,1.25,6,'#ffffff',1.28,0,-1,p);const f=box(.62,.4,.05,c,.95,.83,-1,p);f.castShadow=false;ball(.06,'#e8c34a',1.28,1.27,-1,p)};
   return {marks,cow,piece,house,flag};
 }
+
+// Matterhorn als grobes Facettennetz, von Zermatt aus gesehen (für die kantigen Stile).
+// Liefert Punkte, Dreiecke und je Punkt [Wand, Höhe 0–1, Lage in der Wand 0–1]. Wand 3 ist die helle Ostwand, Wand 0 die dunkle Nordwand.
+function hornNetz(l=14, w=4, rauh=1, krumm=0, HH=6.5) {
+  const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+  const hs=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+  const G4=[[[0,.1,2.45],[.15,.14,1.98],[.35,.22,1.46],[.55,.32,1.02],[.68,.4,.78],[.76,.46,.69],[.8,.54,.62],[.88,.72,.36],[1,.92,.1]],
+    [[0,3,-.8],[.12,2.45,-.7],[.25,1.98,-.6],[.35,1.74,-.54],[.4,1.68,-.5],[.5,1.36,-.42],[.62,1.16,-.34],[.74,1.06,-.27],[.82,1.13,-.22],[.89,1.27,-.18],[.95,1.32,-.12],[.985,1.27,-.07],[1,1.14,-.03]],
+    [[0,.1,-2.2],[.3,.2,-1.45],[.6,.4,-.8],[.85,.68,-.36],[1,.9,-.1]],
+    [[0,-2.9,-.3],[.15,-2.2,-.26],[.3,-1.6,-.22],[.45,-1.08,-.18],[.6,-.62,-.14],[.7,-.34,-.1],[.77,-.2,-.09],[.8,.04,-.08],[.83,.2,-.07],[.92,.46,-.04],[.98,.68,-.02],[1,.78,0]]];
+  const at=(g,t)=>{let k=1;while(k<g.length-1&&g[k][0]<t)k++;const a=g[k-1],b=g[k],u=(t-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u]};
+  // Höhenstufen dort verdichten, wo Schulter und Gipfelkopf sitzen
+  const stufe=j=>{const t=j/l;return t<.5?t*1.3:.65+(t-.5)*.7};
+  const pos=[],ix=[],info=[];
+  for(let f=0;f<4;f++){const o=pos.length/3,A=G4[f],B2=G4[(f+1)%4];
+    for(let j=0;j<=l;j++)for(let i=0;i<=w;i++){const t=stufe(j),u=i/w,[x1,z1]=at(A,t),[x2,z2]=at(B2,t),e=Math.sin(u*Math.PI),cx=.8*t+.1,cz=-.1;
+      const k=1-e*(.1+.1*rauh*(hs(i+f*7,j*3+f)-.5))*(1-t*.5),x0=cx+(x1+(x2-x1)*u-cx)*k;
+      // krumm: Kopf weiter nach rechts neigen, Schulter links breiter absetzen
+      pos.push(x0+krumm*(.55*Math.pow(sm(.74,1,t),1.3)-.3*sm(.82,.74,t)*sm(0,.35,t)*Math.min(1,Math.max(0,(cx-x0)*1.2))),t*HH-.05,cz+(z1+(z2-z1)*u-cz)*k);info.push([f,t,u])}
+    for(let j=0;j<l;j++)for(let i=0;i<w;i++){const q=o+j*(w+1)+i;ix.push(q,q+1,q+w+1,q+1,q+w+2,q+w+1)}}
+  const o=pos.length/3;pos.push(.94,HH+.05,0);info.push([0,1,.5]);for(let f=0;f<4;f++){const r=f*(l+1)*(w+1)+l*(w+1);for(let i=0;i<w;i++)ix.push(o,r+i,r+i+1)}
+  return {pos,ix,info};
+}
