@@ -13,7 +13,7 @@ const IDEAS = [
   ['Du folgst einem Wanderwegweiser: «Bern, 4 Std.» Es waren neun.',{to:36}],
   ['Fasnacht! Du stehst um fünf Uhr früh als Banane verkleidet da. Und bist trotzdem pünktlich.',{m:120}],
   ['Du hast das Halbtax vergessen. Und das Billett. Und die Ausrede.',{m:-240}],
-  ['Im Skischuh vom letzten Winter steckt eine Hunderternote. Sie riecht auch so.',{m:100}],
+  ['Im Skischuh vom letzten Winter steckt noch Geld. Es riecht auch so.',{m:100}],
   ['«Das Wetter hält», sagst du. Um 05.40 Uhr stehst du auf dem Jungfraujoch im Schneesturm.',{to:41}],
   ['Du nimmst die letzte Talfahrt. Sie war vor zehn Minuten.',{skip:1}],
   ['Beim Jassen «Undenufe» gesagt und «Obenabe» gemeint. Du zahlst die Runde.',{each:-50}],
@@ -65,6 +65,39 @@ const POSTS = [
   ['Umleitung wegen Baustelle. Die Baustelle ist älter als Sie.',{back:4}]
 ];
 
+// Wilde Karten: kommen in Chaos und Föhnsturm dazu (wie oft, steht in CHAOS.wild). u: Zwischenfall aus UNFUG
+const WILDE_IDEEN = [
+  ['Du hängst in der Ferienwohnung nur schnell ein Bild auf. Mit dem Presslufthammer.',{u:'riss'}],
+  ['Du willst herausfinden, ob eine Wand tragend ist. Sie war es.',{u:'riss'}],
+  ['Du holst die Guggenmusik zum Proben ins Treppenhaus. Alle 48 Leute und die Pauke.',{u:'riss'}],
+  ['Auf dem Rad an der Schleuse steht «Nicht drehen». Du drehst.',{u:'flut'}],
+  ['Du lässt ein Vollbad ein und schläfst auf dem Sofa ein. Drei Tage lang.',{u:'flut'}],
+  ['Du jodelst am Steilhang. Es antwortet jemand. Es ist der Schnee.',{u:'lawine'}],
+  ['Du stellst die Schneekanone auf Stufe zehn. Dann bricht der Schalter ab.',{u:'lawine'}],
+  ['Du machst im Gotthard Durchzug, weil es so stickig ist.',{u:'boe'}],
+  ['Du lässt bei Föhn einen Drachen steigen. Er nimmt alle mit.',{u:'boe'}],
+  ['Du stellst ein Foto ins Netz und schreibst «Geheimtipp» dazu.',{u:'fest'}],
+  ['Nach dem dritten Kafi Luz verrätst du einem Reiseführer deinen Lieblingsort.',{u:'fest'}],
+  ['Du wettest, dass der ganze Turnverein nicht gleichzeitig hüpfen kann. Er kann.',{u:'beben'}]
+];
+const WILDE_POST = [
+  ['Die Gemeinde bohrt nach Erdwärme. In Basel hat das ja auch bestens geklappt.',{u:'beben'}],
+  ['Das Kraftwerk spült heute den Stausee. Wir bitten um Verständnis und Gummistiefel.',{u:'flut'}],
+  ['Der Zivilschutz findet den Schlüssel zum Sandsackkeller nicht. Das Wasser findet den Weg allein.',{u:'flut'}],
+  ['Baukontrolle mit dem Vorschlaghammer. Wir wollten nur sichergehen.',{u:'riss'}],
+  ['Hagelzug über dem Mittelland. Die Versicherung schickt einen Blumenstrauss.',{u:'riss'}],
+  ['Lawinensprengung um 6 Uhr. Die Sprengmeisterin hat 5 Uhr verstanden.',{u:'lawine'}],
+  ['Finanzausgleich! Die Formel hat elf Variablen, das Ergebnis ist einfach.',{u:'ausgleich'}],
+  ['Einladung zum Solidaritätsfonds. Der Einzahlungsschein liegt bei. Er ist schon ausgefüllt.',{u:'ausgleich'}],
+  ['Das Grundbuch wurde digitalisiert. An einem Freitagnachmittag.',{u:'akten'}],
+  ['Der Notar hatte die Brille verlegt und trotzdem unterschrieben.',{u:'akten'}],
+  ['Der Kanton plant eine Umfahrung der Umfahrung. Sie führt durch Ihr Wohnzimmer.',{u:'strasse'}],
+  ['Auf Ihrem Grundstück lebt ein seltener Molch. Er hat bereits einen Anwalt.',{u:'strasse'}],
+  ['Der Turnverein hat eine Wette verloren und baut bei Ihnen gratis weiter.',{u:'fron'}],
+  ['Ihr Fertighaus wurde geliefert. Sie haben keines bestellt. Es steht schon.',{u:'fron'}],
+  ['In Ihrem Schutzraum stand noch eine Kiste. Inhalt: Militärbiskuits und Bargeld.',{m:250,kiste:1}]
+];
+
 // Wirkung von Gesetzen und Ereignissen: miete:[Faktor, …Gruppen (leer = alle)], bau:Faktor, lohn:Zuschlag, vignette:0, t30:1
 const VOTES = [
   {n:'Mietpreisbremse',d:'Alle Mieten werden halbiert.',miete:[.5]},
@@ -97,8 +130,7 @@ const EVENTS = [
   {n:'Nebelmeer',d:'Unten grau, oben Selfies. Halbe Miete im Herzland und in Züri.',miete:[.5,'herz','zueri']},
   {n:'Nationalbankgewinn',d:'Niemand versteht es, alle nehmen es. 200 Stutz für alle.',jetzt:'geld',x:200},
   {n:'Bundesfeier',d:'Raketen, Cervelat, Zuckerstock. Kostet alle 120 Stutz und einen Gartenstuhl.',jetzt:'geld',x:-120},
-  {n:'Zügeltag',d:'Das ganze Land zieht um. Alle Figuren tauschen den Platz.',jetzt:'zuegeln'},
-  {n:'Hagelzug',d:'Das höchste Haus im Land verliert eine Stufe. Die Versicherung zahlt die Hälfte.',jetzt:'hagel'}
+  {n:'Zügeltag',d:'Das ganze Land zieht um. Alle Figuren tauschen den Platz.',jetzt:'zuegeln'}
 ];
 
 // Sprüche. {p} Figur am Zug, {w} Gegenüber, {t} Ort, {x} Betrag.
@@ -109,7 +141,7 @@ const SPRUCH = {
   teuer:['Autsch: <b>{x} Stutz</b> von {p} an {w} für {t}. Das Frühstück kostet extra.','{t} hat fünf Sterne, jeder steht auf der Rechnung. <b>{x} Stutz</b> von {p} an {w}.','Hochsaison in {t}: {p} zahlt {w} <b>{x} Stutz</b>. Die Aussicht war im Nebel.','~<b>{x} Stutz</b>! {p} muss sich setzen. Der Stuhl von {w} kostet extra.','{w} druckt die Rechnung in A3. {p} zahlt <b>{x} Stutz</b> für {t}.','~{p} liest die Rechnung aus {t} zweimal. Es bleibt bei <b>{x} Stutz</b> an {w}.','~In {t} hört man bis ins Tal, wie {p} <b>{x} Stutz</b> an {w} zahlt.','~{w} bestellt schon Champagner. {p} zahlt <b>{x} Stutz</b> für eine Nacht in {t}.'],
   nullmiete:['Heute kostet {t} nichts. Zwischen {p} und {w} wechselt kein Rappen den Besitz.','Miete in {t}: null Stutz. {p} kommt davon, {w} geht leer aus.','~Heute gratis: {p} zahlt {w} nichts für {t}. Beide sind verwirrt.','~{w} würde gern kassieren, darf aber nicht. {p} winkt aus {t}.'],
   daheim:['{p} ist daheim in {t}. Finken an, Füsse hoch.','{p} schaut in {t} nach dem Rechten. Alles recht.','{p} giesst in {t} die Geranien.','~Eigener Boden! {p} läuft in {t} extra langsam.','{p} kontrolliert in {t} den Briefkasten. Nur Werbung, trotz Kleber.','~{p} grüsst in {t} sich selbst im Spiegel. Grüezi.'],
-  gratis:['~{w} sitzt in der Waschküche und merkt nichts. {p} wohnt gratis in {t}.','{w} faltet Leintücher. {p} schleicht auf Socken durch {t} und zahlt nichts.','Niemand am Empfang von {t}: {w} wäscht. {p} nimmt noch ein Seifli mit.'],
+  waschmiete:['{w} sitzt in der Waschküche. Die Miete aus {t} kommt trotzdem an: <b>{x} Stutz</b> von {p}.','{w} faltet Leintücher, der Einzahlungsschein kommt per Post: {p} zahlt für {t} <b>{x} Stutz</b>.','In {t} nimmt die Nachbarin das Geld entgegen, <b>{x} Stutz</b> von {p}. {w} wäscht noch.'],
   knapp:['{t} kostet {x} Stutz. So viel hat {p} gerade nicht.','{p} bestaunt {t}. Kostet {x}, Portemonnaie sagt nein.','~{p} zählt nach, einmal, zweimal. Für {t} fehlt es trotzdem.','{t} für {x} Stutz? {p} hat noch einen Gutschein fürs Hallenbad.','~{p} drückt sich an der Scheibe von {t} die Nase platt.'],
   jam:['{p} steht im Gotthard-Stau und setzt einmal aus. Wer hat das Sandwich?','14 Kilometer Stau. {p} kennt jetzt alle Nachbarautos beim Namen.','{p} steht am Gotthard. Im Radio sagen sie, man solle den San Bernardino nehmen. Da stehen alle anderen.','~«Simmer scho da?» Nein. {p} setzt am Gotthard einmal aus.','{p} parkiert auf der Autobahn. So heisst das am Gotthard.'],
   aus:['Für {p} gibt es diese Runde keinen Zug. Auch keinen Anschlusszug.','{p} setzt aus.','~{p} bleibt sitzen und schaut den anderen beim Reichwerden zu.','{p} macht Pause. Es gibt Znüni.','~{p} setzt eine Runde aus und tut so, als wäre es Absicht.'],
@@ -123,7 +155,6 @@ const SPRUCH = {
   bau:['{p} baut in {t}: {x}. Baubewilligung nach nur elf Jahren!','{p} baut in {t}: {x}. Die Einsprache der Nachbarn ist schon unterwegs.','Spatenstich in {t}: {x}! {p} hält die Rede, der Musikverein spielt trotzdem.','{p} baut in {t}: {x}. Mit Lift, aber ohne Knopf.','In {t} steht jetzt ein Kran. {p} baut: {x}.','{p} baut in {t}: {x}. Der Architekt sagt «reduziert», alle sagen «Schuhschachtel».','{p} baut in {t}: {x}. Die Geranien sind Vorschrift.'],
   pleite:['{p} ist pleite und zieht zurück zu den Eltern nach Aarau.','{p} ist pleite. Der letzte Fünfliber geht für ein Glace drauf.','{p} hat fertig. Das Konto ist leerer als Bern am Sonntag.','{p} ist pleite und wird Skilehrer. Im Flachland.'],
   not:['{p} muss notverkaufen: {x}.','Räumungsverkauf bei {p}! Weg müssen: {x}.','{p} ruft die Bank an. Die Bank nimmt gern, zum halben Preis: {x}.'],
-  teuerung:['<b>Teuerung!</b> Ein Gipfeli kostet jetzt so viel wie früher ein Velo. Alle Mieten: <b>+{x} %</b>.','<b>Teuerung!</b> Der Landesindex ist vom Stuhl gefallen. Alle Mieten: <b>+{x} %</b>.','<b>Teuerung!</b> Die Nationalbank hat nachgerechnet und sich hingesetzt. Alle Mieten: <b>+{x} %</b>.'],
   berta:['Halt! Berta steht auf der Strasse. {p} bleibt in {t} stecken.','Berta wiederkäut mitten auf der Fahrbahn. {p} strandet in {t}.','{p} hupt. Berta schaut. {p} bleibt in {t}.','Berta hat Vortritt. Immer. Für {p} ist in {t} Schluss.'],
   waschbleib:['Kein Pasch. {p} faltet weiter fremde Socken.','Kein Pasch. {p} sortiert Socken nach Kantonen.','Kein Pasch. {p} wartet auf den Schleudergang.','Kein Pasch. Frau Hugentobler übergibt {p} den Flusenbeutel.'],
   waschraus:['Der Waschgang ist um. {p} darf gehen.','Fertig geschleudert! {p} ist wieder draussen.','{p} hat das Flusensieb geputzt und darf gehen.'],
@@ -229,8 +260,8 @@ const STREICHE = {
   gutschein:{n:'Übernachtungsgutschein',d:'Deine nächste Miete ist gratis.',s:['{p} hat einen Gutschein vom Götti. Die nächste Miete ist gratis.','{p} zieht einen Gutschein aus dem Portemonnaie. Gültig bis 1998, aber wer schaut schon.']},
   espresso:{n:'Doppelter Espresso',d:'Nach diesem Zug kommst du gleich nochmals dran.',s:['{p} trinkt einen doppelten Espresso und ist nachher gleich nochmals dran.','{p} hat drei Ristretti intus. Ein Zug reicht heute nicht.']}
 };
-// Stufen: ev/vote/nach = alle wie viele Runden Ereignis, Abstimmung, neuer Streich; hand = Streiche zum Start; max = Handgrenze; dauer eines Ereignisses; unfug = Zwischenfälle pro Runde
-const CHAOS = [null,{ev:2,vote:4,nach:5,hand:1,max:3,dauer:2,unfug:.35},{ev:1,vote:3,nach:2,hand:3,max:5,dauer:1,unfug:1.3}];
+// Stufen: ev/vote/nach = alle wie viele Runden Ereignis, Abstimmung, neuer Streich; hand = Streiche zum Start; max = Handgrenze; dauer eines Ereignisses; wild = Anteil wilder Karten; karten = Faktor für alle Beträge auf Karten
+const CHAOS = [null,{ev:2,vote:4,nach:5,hand:1,max:3,dauer:2,wild:.2,karten:1},{ev:1,vote:3,nach:2,hand:3,max:5,dauer:1,wild:.65,karten:2}];
 const SATT = '«Dreimal nein heisst nein. Komm nächste Runde wieder.»';
 
 // Zustand eines Ortes: m = Faktor auf die Miete, s = Spruch, wenn deswegen nichts zu zahlen ist
@@ -244,18 +275,17 @@ const WASSER = [
   {n:'Der Genfersee',t:[1,2,35]},{n:'Der Rhein',t:[8,10,11]},{n:'Die Sihl',t:[13,14]},{n:'Der Luganersee',t:[27]},{n:'Der Ticino',t:[26]},{n:'Die Aare',t:[36,7]},{n:'Die Emme',t:[37]},{n:'Der Vierwaldstättersee',t:[39,40]},{n:'Der Stausee',t:[25]}
 ];
 const SCHNEE = [17,21,22,23,30,31,41]; // Orte, an denen Lawinen niedergehen
-// Zwischenfälle: passieren zwischen den Zügen. Schäden treffen eher, wer vorne liegt, Geschenke eher die hinteren.
-// g: Häufigkeit, n: Titel, s: Sprüche. {t} Ort, {p} Betroffene, {w} Begünstigte, {o} zweiter Ort, {x} Betrag
+// Zwischenfälle, ausgelöst von wilden Karten. Was getroffen wird, entscheidet das Los, und zwar für alle möglichen Orte mit gleicher Chance.
+// n: Titel, r: Regel auf der Karte, s: Sprüche danach. {t} Ort oder Gewässer
 const UNFUG = {
-  riss:{g:6,n:'Es bröckelt!',s:['Ein Murmeli hat unter {t} eine Tiefgarage gegraben. Ohne Bewilligung.','Das Flachdach in {t} hat einen Architekturpreis gewonnen. Dann kam der Regen.','Der Holzwurm von {t} ist mit dem Znacht fertig.','In {t} probt die Guggenmusik im Treppenhaus. Das Treppenhaus gibt auf.','Der Föhn trägt das Dach von {t} ins Nachbartal. Dort fehlte noch eins.','In {t} war ein einziger Dübel tragend. War.','In {t} heisst es jetzt «offenes Wohnen». Die Wand ist weg.','Jemand hat in {t} ein Bild aufgehängt. Mit dem Presslufthammer.']},
-  flut:{g:4,n:'Hochwasser!',s:['{t} will auch einmal in die Altstadt.','{t} kommt zu Besuch und bleibt. Die Enten übernehmen das Erdgeschoss.','{t} tritt über die Ufer. Der Zivilschutz sucht den Schlüssel zum Sandsackkeller.','Jemand hat an der Schleuse den falschen Knopf gedrückt. {t} sagt danke.','{t} steht im Keller, im Parterre und auf der Traktandenliste.']},
-  lawine:{g:4,n:'Lawine!',s:['Oberhalb von {t} hat jemand gejodelt. Zu laut.','Der Schnee über {t} wollte schon lange ins Tal.','Berta hat oberhalb von {t} geniest.','{t} ist noch da. Einfach weiter unten im Schnee.','Die Schneekanone von {t} liess sich nicht mehr abstellen.']},
-  beben:{g:2,n:'Erdbeben!',s:['In Basel zittert das Münster, im Rest des Landes das Geschirr.','Die Erdbebenwarte bestätigt: Es war nicht die Disco.','Ein Beben der Stärke «Huch» geht durchs Land.']},
-  boe:{g:3,n:'Föhnböe!',s:['Der Föhn räumt das Brett auf. Kopfweh ist inbegriffen.','Eine Böe fegt über die Alpen. Hüte, Schirme und Figuren fliegen mit.','Der Wetterbericht sagte «mässiger Wind». Der Wetterbericht wird überarbeitet.']},
-  akten:{g:3,n:'Panne im Grundbuchamt!',s:['Ein Ordner ist umgefallen und falsch wieder aufgestanden.','Das Grundbuch wurde digitalisiert. An einem Freitagnachmittag.','Der Notar hatte die Brille verlegt und trotzdem unterschrieben.']},
-  strasse:{g:2,n:'Umfahrungsstrasse!',s:['Der Kanton plant eine Umfahrung der Umfahrung. Sie führt mitten durch {t}.','Eine Tunnelbohrmaschine ist falsch abgebogen und in {t} herausgekommen.','In {t} wurde ein seltener Molch gefunden. Er hat jetzt einen Anwalt.']},
-  ausgleich:{g:4,n:'Finanzausgleich!',s:['Wer viel hat, gibt. Wer wenig hat, nimmt. Bern rechnet.','Der Bund hat eine Formel mit elf Variablen. Heute kommt etwas heraus.','Die Solidarität ist gross, der Einzahlungsschein auch.']},
-  fest:{g:4,n:'Geheimtipp!',s:['In {t} hat jemand ein Foto gemacht. Jetzt wollen alle dasselbe.','Ein Reiseführer gibt {t} sechs von fünf Sternen.','In {t} wurde eine Serie gedreht. Niemand hat sie gesehen, alle reisen hin.','{t} steht jetzt auf einer Liste mit 1000 Orten. Die anderen 999 haben zu.']},
-  fron:{g:4,n:'Frondienst!',s:['Das ganze Dorf packt in {t} an. Bezahlt wird mit Cervelat.','Der Turnverein hat eine Wette verloren und baut in {t} gratis.','In {t} wurde das Fertighaus an die falsche Adresse geliefert. Es steht schon.']},
-  kiste:{g:2,n:'Fund im Keller!',s:['Hinter den Einmachgläsern von {w} steht eine Kiste aus dem Zivilschutz. Inhalt: Militärbiskuits und Bargeld.','Im Estrich von {w} lag ein altes Sparbüechli. Die Bank gibt es ungern zu.']}
+  riss:{n:'Es bröckelt!',r:'Das Los trifft ein Haus im Land. Es verliert eine Stufe.',s:['In {t} heisst es jetzt «offenes Wohnen». Die Wand ist weg.','In {t} war ein einziger Dübel tragend. War.','Das Treppenhaus von {t} gibt auf.','Das Dach von {t} liegt jetzt im Nachbartal. Dort fehlte noch eins.','{t} hat jetzt eine Dachterrasse. Vorher war es ein Estrich.','Der Holzwurm von {t} spricht von Teamarbeit.']},
+  flut:{n:'Hochwasser!',r:'Das Los trifft ein Gewässer. Die Orte am Ufer bringen bis Ende der nächsten Runde keine Miete, und ein Haus dort verliert eine Stufe.',s:['{t} will auch einmal in die Altstadt.','{t} kommt zu Besuch und bleibt. Die Enten übernehmen das Erdgeschoss.','{t} steht im Keller, im Parterre und auf der Traktandenliste.','{t} nimmt heute die Treppe. Nach oben.']},
+  lawine:{n:'Lawine!',r:'Das Los trifft einen Ort in den Bergen. Er bringt bis Ende der übernächsten Runde keine Miete, und wer dort steht, setzt einmal aus.',s:['{t} ist noch da. Einfach weiter unten im Schnee.','Der Schnee über {t} wollte schon lange ins Tal.','In {t} sucht man den Dorfplatz mit der Lawinensonde.','{t} meldet zwölf Meter Neuschnee. In vier Sekunden.']},
+  beben:{n:'Erdbeben!',r:'Das Los bestimmt das Epizentrum. Dort und bis zwei Felder daneben verliert jedes Haus eine Stufe.',s:['In {t} zittern die Häuser, im Rest des Landes der Kaffee.','Ein Beben der Stärke «Huch». Epizentrum: {t}.','Die Erdbebenwarte bestätigt: In {t} war es nicht die Disco.']},
+  boe:{n:'Föhnböe!',r:'Alle Figuren werden gleich weit verweht, ein bis drei Felder. Vor oder zurück, das entscheidet der Wind.',s:['Der Föhn räumt das Brett auf. Kopfweh ist inbegriffen.','Eine Böe fegt über die Alpen. Hüte, Schirme und Figuren fliegen mit.','Der Wetterbericht sagte «mässiger Wind». Der Wetterbericht wird überarbeitet.']},
+  akten:{n:'Panne im Grundbuchamt!',r:'Ein unbebauter Ort von dir und ein ähnlich teurer von jemand anderem tauschen den Besitzer. Das Los entscheidet.',s:['Der Stempel ist trocken. Da kann man nichts mehr machen.','Das Amt sagt, das sei schon immer so eingetragen gewesen.','Eine Einsprache wäre möglich gewesen. Bis gestern.']},
+  strasse:{n:'Umfahrungsstrasse!',r:'Das Los trifft einen deiner unbebauten Orte. Du bekommst den Kaufpreis zurück, dann kommt der Ort unter den Hammer.',s:['In {t} stehen schon die orangen Hütchen.','{t} bekommt einen Kreisel. Mit Kunst in der Mitte.','In {t} wird schon gebohrt. Um sieben. Am Samstag.']},
+  ausgleich:{n:'Finanzausgleich!',r:'Alle legen 20 % ihres Bargelds in einen Topf. Er wird gleichmässig auf alle verteilt.',s:['Bern hat zweimal gerechnet, mit zwei Ergebnissen. Das ist der Mittelwert.','Die Solidarität ist gross, der Einzahlungsschein auch.','Der Topf ist ein Caquelon. Es klebt noch etwas am Rand.']},
+  fest:{n:'Geheimtipp!',r:'Das Los trifft einen Ort mit Besitzer. Er bringt drei Runden lang die dreifache Miete.',s:['Alle wollen jetzt dasselbe Foto aus {t}.','Ein Reiseführer gibt {t} sechs von fünf Sternen.','{t} steht jetzt auf einer Liste mit 1000 Orten. Die anderen 999 haben zu.','In {t} gibt es Wartenummern für die Aussicht.']},
+  fron:{n:'Frondienst!',r:'Du bekommst eine Ausbaustufe gratis, wo du bauen darfst.',s:['Das ganze Dorf packt in {t} an. Bezahlt wird mit Cervelat.','In {t} steht plötzlich ein Stockwerk mehr. Niemand fragt.','In {t} ist um vier Uhr Feierabend. Fertig wird es trotzdem.']}
 };

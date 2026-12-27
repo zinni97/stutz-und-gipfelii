@@ -127,7 +127,8 @@ const schein=canvas(4,64,x=>{const g=x.createLinearGradient(0,0,0,64);g.addColor
 let hellc='';const schleier=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshBasicMaterial({color:'#07131a',transparent:true,opacity:.56,depthTest:false,depthWrite:false,toneMapped:false}));schleier.position.z=-20;schleier.renderOrder=900;schleier.visible=false;cam.add(schleier);S.add(cam);
 // l: Felder, c: Farbe. null schaltet aus. Solange es leuchtet, zeigt die Kamera das ganze Brett und lässt sich frei bewegen
 function leuchte(l,c){if(l&&!hell){vorher=[C.tx,C.tz,C.zoom];C.tx=C.tz=0;C.zoom=1}if(!l&&vorher){[C.tx,C.tz,C.zoom]=vorher;vorher=null}
-  hell=l;hellc=c;schleier.visible=!!l;lampen.children.forEach(g=>g.children.forEach(m=>m.material.dispose()));lampen.clear();
+  hell=l;hellc=c;schleier.visible=!!l;const weg=lampen.children.flatMap(g=>g.children.map(m=>m.material));lampen.clear();setTimeout(()=>weg.forEach(m=>m.dispose()),600); // später, damit die Shader beim Weiterspringen erhalten bleiben
+  
   for(const i of l||[]){const g=new T.Group(),neu=(geo,m,y,o,k=1)=>{const q=new T.Mesh(geo,m);q.position.y=y;q.scale.set(k,1,k);q.renderOrder=o;g.add(q);return q},f=(x,o={})=>new T.MeshBasicMaterial({color:x,transparent:true,toneMapped:false,...o});g.position.set(pos[i].x,.03,pos[i].z);g.scale.setScalar(TS);
     neu(rahmen.s,f(new T.Color(c).lerp(new T.Color('#ffffff'),.35),{map:schein,side:T.BackSide,depthWrite:false}),.23,901);neu(rahmen.g,f('#ffffff'),.05,902,1.07);neu(rahmen.g,f(c),.08,903);
     const m=st.plates[i].children[1].material.clone();m.transparent=true;if(m.emissive){m.emissive.set('#ffffff');m.emissiveMap=m.map;m.emissiveIntensity=.18}neu(plateGeo.top,m,.262,904);lampen.add(g)}snap2=5}

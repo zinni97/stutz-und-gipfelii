@@ -26,9 +26,9 @@ Tapping a player shows everything they own on the map.
 
 ## Three levels
 
-**Klassisch** has no surprises beyond the cards. **Chaos** adds Berta the cow, votes, events, pranks and the odd crumbling house.
-**Föhnsturm** adds floods, avalanches, earthquakes and more. Damage tends to hit the leaders, gifts tend to go to those behind,
-and rents rise from round 40.
+**Klassisch** has no surprises beyond the cards. **Chaos** adds Berta the cow, votes, events, pranks and a few wild cards.
+In **Föhnsturm** most cards are wild (floods, avalanches, earthquakes, land registry mix-ups) and all amounts on cards count double.
+Mishaps only ever come from a drawn card. The place they hit is drawn by lot, with the same chance for every possible place.
 
 ## Hosting
 
