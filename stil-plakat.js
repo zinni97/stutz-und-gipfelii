@@ -129,5 +129,5 @@ return {...mo,font,bg:bgTex,die:C.white,rimColor:C.cream,
   paint(x,t){const c=t.p?GROUPS[t.g].c:t.c,dk=K.PALE.includes(c);x.fillStyle=t.p?C.cream:c;x.fillRect(0,0,640,520);if(t.p){x.fillStyle=c;x.fillRect(0,0,640,352);x.fillStyle=C.navy;x.fillRect(0,352,640,10)}
     x.strokeStyle=dk?C.navy:C.cream;x.lineWidth=8;if(!t.p)x.strokeRect(26,26,588,468);x.fillStyle=dk?C.navy:C.white;K.fit(x,t.n,font,560,t.p?290:270,140,320,t.p?182:200);
     x.fillStyle=t.p||dk?C.navy:C.white;K.fit(x,t.p?t.p+'.–':t.s.replace(/ /g,'\u00a0'),font,540,130,t.p?124:80,320,t.p?446:412)},
-  piece:(g,k,c)=>{keep.add(c);mo.piece(g,k,c)},cow:g=>{mo.cow(g);h.bake(g)},boeoegg:g=>{mo.boeoegg(g);h.bake(g)},house:(p,l)=>h.bake(mo.house(p,l)),flag:(p,c)=>{keep.add(c);const g=new T.Group();p.add(g);mo.flag(g,c);h.bake(g)}};
+  piece:(g,k,c)=>{keep.add(c);mo.piece(g,k,c)},cow:g=>{mo.cow(g);h.bake(g)},helvetia:g=>{mo.helvetia(g);h.bake(g)},house:(p,l)=>h.bake(mo.house(p,l)),flag:(p,c)=>{keep.add(c);const g=new T.Group();p.add(g);mo.flag(g,c);h.bake(g)}};
 };

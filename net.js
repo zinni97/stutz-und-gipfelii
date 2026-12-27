@@ -1,7 +1,7 @@
 // Verbindung für das Online-Spiel. Es gibt keinen Spielserver: Wer den Raum eröffnet, führt das Spiel,
 // die anderen Browser verbinden sich direkt (WebRTC). Der öffentliche PeerJS-Vermittler bringt sie nur zusammen.
 const NET=(()=>{
-const V=4,PRE='stutz-gipfeli-r1-',ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const V=5,PRE='stutz-gipfeli-r1-',ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let peer=null,lines=new Map(),n=0,takt=0,h={},halt=()=>{};
 const schlaf=ms=>new Promise(r=>setTimeout(r,ms));
 const code=()=>[...crypto.getRandomValues(new Uint8Array(5))].map(x=>ABC[x%ABC.length]).join('');

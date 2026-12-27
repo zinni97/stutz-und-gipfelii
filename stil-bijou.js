@@ -150,7 +150,7 @@ return {...mo,font,bg,env:K.env('#d6cdbf','#b3a696','#3f342a',1,licht),tone:T.AC
     else{x.strokeStyle=c;x.lineWidth=26;x.strokeRect(13,13,614,494);x.strokeStyle='#e0b250';x.lineWidth=4;x.strokeRect(36,36,568,448)}
     x.fillStyle=goldtext(x);K.fit(x,t.n,font,540,t.p?250:250,134,320,t.p?192:196);x.fillStyle=t.p?'#ffffff':'#f6efdf';K.fit(x,t.p?t.p+'.–':t.s.replace(/ /g,'\u00a0'),font,540,130,t.p?118:74,320,t.p?440:404)},
   piece:(g,k,c)=>{keep.add(c);mo.piece(g,k,c)},
-  boeoegg:g=>{mo.boeoegg(g);h.ball(.05,RUBIN,0,1.75,.24,g);h.bake(g)},
+  helvetia:g=>{mo.helvetia(g);h.ball(.045,RUBIN,0,1.86,.19,g);for(let i=0;i<7;i++){const a=(i-3)*.42;h.ball(.035,PERL,Math.sin(a)*.2,1.5-Math.cos(a)*.06,Math.cos(a)*.2,g)}h.bake(g)},
   // Berta trägt Sonnenbrille, Perlen und ein Krönchen
   cow(g){mo.cow(g);h.box(.05,.13,.42,'#111111',.855,.9,0,g);for(const z of[-.19,.19])h.box(.24,.13,.03,'#111111',.75,.9,z,g);for(let i=0;i<9;i++){const a=(i-4)*.36;h.ball(.06,PERL,.46+Math.cos(a)*.02,.6-Math.cos(a)*.2,Math.sin(a)*.3,g)}
     h.cyl(.13,.11,.09,12,HELL,.6,1.08,0,g);for(let i=0;i<5;i++)h.cone(.035,.1,4,HELL,.6+Math.cos(i*1.257)*.1,1.17,Math.sin(i*1.257)*.1,g);h.ball(.035,RUBIN,.6,1.2,0,g);h.bake(g)},

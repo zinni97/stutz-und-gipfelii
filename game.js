@@ -13,7 +13,7 @@ const lager={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k
 const OLD=[0,1,2,3,4,5,7,8,9,11,12,13,14,15,16,17,18,20,21,22,23,24,26,27,28,30,31,29,33,35,36,37,39,41];
 function modern(g){if(!g?.pl)return g;if(g.v!==2){const mv=o=>Object.fromEntries(Object.entries(o).map(([i,v])=>[OLD[i],v]));
     g={...g,v:2,max:g.max??20,cow:OLD[g.cow]??20,own:mv(g.own),lvl:Object.fromEntries(Object.entries(mv(g.lvl)).map(([i,l])=>[i,l>3?5:l])),pl:g.pl.map((p,i)=>({...p,k:p.k??p.s,s:i,cash:Math.round(p.cash*2.4),pos:OLD[p.pos]??0}))}}
-  g.chaos=+g.chaos||0;g.pot??=0;g.z??={};g.ruhe??=0;g.js??=g.round||1;g.pl.forEach(p=>{p.f??=FIGS[p.k].m;p.hand??=[];p.ein??=0});return g}
+  g.chaos=+g.chaos||0;g.pot??=0;g.z??={};g.ruhe??=0;g.js??=g.round||1;delete g.bo;delete g.orakel;if(g.jahr?.sperre)g.jahr=null;g.pl.forEach(p=>{p.f??=FIGS[p.k].m;p.hand??=[];p.ein??=0});return g}
 const store={get(){try{return modern(JSON.parse(lager.get(KEY)))}catch{return null}},set(v){lager.set(KEY,v?JSON.stringify(on?.rolle==='host'?{...v,netz:{code:on.code,map:on.map,lob:on.lob}}:v):null)}};
 // Nach einem Neustart laufen alte Abläufe ins Leere
 const live=p=>{const r=run;return new Promise(ok=>p.then(v=>r===run&&ok(v)))};
@@ -38,7 +38,7 @@ const me=()=>G.pl[G.turn],alive=()=>G.pl.filter(p=>!p.out),who=p=>`<b>${esc(p.n)
 const mine=s=>TILES.map((_,i)=>i).filter(i=>G.own[i]===s);
 const inGroup=g=>TILES.map((t,i)=>t.g===g&&t.p?i:-1).filter(i=>i>=0);
 let probe=null; // nur zum Durchrechnen in neigung()
-const wirkt=()=>[G.jahr,G.law,G.ev,G.orakel,probe].filter(Boolean),law=k=>wirkt().find(w=>w[k]!=null)?.[k];
+const wirkt=()=>[G.jahr,G.law,G.ev,G.koffer,probe].filter(Boolean),law=k=>wirkt().find(w=>w[k]!=null)?.[k];
 const LAGE={wasser:WASSER.flatMap(w=>w.t),berge:SCHNEE};
 const rentText=t=>t.t==='line'?LINE_RENT[1]:ECO.werk[1]+' × Würfel';
 function rent(i){const t=TILES[i],s=G.own[i];let r;const same=inGroup(t.g).filter(j=>G.own[j]===s).length;if(t.t==='line')r=LINE_RENT[same];else if(t.t==='werk')r=ECO.werk[same]*(G.dice||7);
@@ -48,7 +48,7 @@ function rent(i){const t=TILES[i],s=G.own[i];let r;const same=inGroup(t.g).filte
   if(G.z?.[i])f*=ZUSTAND[G.z[i].a].m;return Math.round(r*Math.min(4,f)/5)*5}
 const tens=x=>Math.round(x/10)*10,pick=a=>a[Math.floor(Math.random()*a.length)];
 const cost=i=>GROUPS[TILES[i].g].b||0,baumal=()=>wirkt().reduce((a,w)=>a*(w.bau??1),1),preis=i=>tens(cost(i)*baumal());
-const toll=()=>law('vignette')===0?0:ECO.toll,lohn=()=>ECO.pay+wirkt().reduce((a,w)=>a+(w.lohn||0),0),zu=()=>wirkt().some(w=>w.sperre);
+const toll=()=>law('vignette')===0?0:ECO.toll,lohn=()=>ECO.pay+wirkt().reduce((a,w)=>a+(w.lohn||0),0),ampel=()=>wirkt().some(w=>w.ampel);
 // Bauen: nur mit der ganzen Region und schön gleichmässig
 const buildable=(p,gratis)=>mine(p.s).filter(i=>{if(!TILES[i].r)return false;const a=inGroup(TILES[i].g),h=a.filter(j=>G.own[j]===p.s),l=G.lvl[i]||0;
   return l<MAXL&&(gratis||p.cash>=preis(i))&&h.length>=(ECO.full?a.length:2)&&(!ECO.even||h.every(j=>(G.lvl[j]||0)>=l))});
@@ -76,10 +76,10 @@ function drehe(p){const l=p&&am('flach')?G.pl.filter(here):[],v=l.length>1&&l.in
 // ---------- Oberfläche ----------
 const kopf=p=>{let u='';try{u=B.portrait(p.f,SEATS[p.k].c)}catch{}return `<i class="kopf" style="background-color:${SEATS[p.k].c};background-image:url(${u})"></i>`};
 function draw(){cast('G',{...G,bag:0,nei:0});maleSpiel()}
-const GILT=[['jahr','Dieses Jahr'],['law','Gesetz'],['ev','Heute'],['orakel','Sommer']];
-function maleSpiel(){const l=GILT.filter(([k])=>G[k]),n=l.length+(G.bo?1:0)+(G.gen?1:0),e=$('round'),r=G.max?`Runde ${Math.min(G.round,G.max)} von ${G.max}`:`Runde ${G.round}`,z=a=>a.filter(Boolean).join(' | ');
+const GILT=[['jahr','Dieses Jahr'],['law','Gesetz'],['ev','Heute'],['koffer','Aus dem Koffer']];
+function maleSpiel(){const l=GILT.filter(([k])=>G[k]),n=l.length+(G.hv?1:0)+(G.gen?1:0),e=$('round'),r=G.max?`Runde ${Math.min(G.round,G.max)} von ${G.max}`:`Runde ${G.round}`,z=a=>a.filter(Boolean).join(' | ');
   // Passt nicht alles auf eine Zeile, steht dort nur, wie viel gerade gilt. Ein Tipp zeigt die Einzelheiten
-  const lang=z([r,...l.map(([k,t])=>`${t}: ${G[k].n}`),G.bo&&`Böögg: ${TILES[G.bo.i].n}`,G.gen&&'Genossenschaft',G.pot&&`Gemeindekasse: ${G.pot}`]);
+  const lang=z([r,...l.map(([k,t])=>`${t}: ${G[k].n}`),G.hv&&`Helvetia wartet: ${TILES[G.hv.i].n}`,G.gen&&'Genossenschaft',G.pot&&`Gemeindekasse: ${G.pot}`]);
   e.textContent=innerWidth>820&&lang.length<Math.min(92,(innerWidth-360)/7.6)?lang:z([r,G.pot&&`${innerWidth>820?'Gemeindekasse':'Kasse'}: ${G.pot}`,n&&`Was gilt? (${n})`]);e.classList.toggle('mehr',n>0);
   $('players').innerHTML=G.pl.map(p=>{const l=mine(p.s);return `<button class="pl ${p.s===G.turn?'on':''} ${p.out?'out':''} ${p.off?'off':''}" data-s="${p.s}" aria-pressed="${besitzt===p.s}">${kopf(p)}<b>${esc(p.n)}${on&&here(p)?' <u>du</u>':''}</b><em>${p.out?'pleite':+p.cash}</em><small>${p.away?'im Funkloch, Bot spielt':p.off?'im Funkloch':p.wash?'in der Waschküche':l.length?l.length+(l.length>1?' Orte':' Ort')+', Vermögen '+worth(p):FIGS.find(f=>f.m===p.f)?.n||''}</small></button>`}).join('');
   TILES.forEach((t,i)=>{if(!t.p)return;const z=G.z?.[i]?.a||null,k=G.own[i]+'/'+G.lvl[i];if(seen[i]!==k){seen[i]=k;B.setTile(i,G.own[i]==null?null:SEATS[G.pl[G.own[i]].k].c,G.lvl[i])}if(seen['z'+i]!==z){seen['z'+i]=z;B.zustand(i,z)}});
@@ -134,7 +134,7 @@ const TITEL=document.title;
 
 // ---------- Brett: Bewegungen laufen überall mit ----------
 const zug={hop:(s,a)=>{cast('hop',s,a);return live(B.hop(s,a))},fly:(s,i)=>{cast('fly',s,i);return live(B.fly(s,i))},roll:(s,d)=>{cast('roll',s,d);return live(B.roll(s,d))},cow:i=>{cast('cow',i);return live(B.setCow(i))},weg:()=>{cast('dice');B.hideDice()},
-  blick:o=>{cast('blick',o);B.C.ort=o},los:f=>{cast('los',f);return lauf(f)},boeoegg:i=>{cast('boeoegg',i);return live(B.setBoeoegg(i))},effekt:(a,i,x)=>{cast('effekt',a,i,x);const k={flut:900,boe:900,lawine:160,riss:140,beben:110,knall:90}[a];if(k)krach(k,a==='beben'||a==='knall'?1.6:1.2);return live(B.effekt(a,i,x))}};
+  blick:o=>{cast('blick',o);B.C.ort=o},los:f=>{cast('los',f);return lauf(f)},helvetia:(i,m)=>{cast('helvetia',i,m);return live(B.setHelvetia(i,m))},effekt:(a,i,x)=>{cast('effekt',a,i,x);const k={flut:900,boe:900,lawine:160,riss:140,beben:110,koffer:240}[a];if(k)krach(k,a==='beben'?1.6:1.2);return live(B.effekt(a,i,x))}};
 
 // ---------- Geld ----------
 const verdient=(p,x)=>{p.cash+=x;p.ein=(p.ein||0)+x}; // zählt als Einkommen, siehe Genossenschaft
@@ -156,7 +156,7 @@ async function moveCow(i){if(i==null)do i=Math.floor(Math.random()*TILES.length)
 // Bots: lieber über den Pass, wenn es aussen herum teuer wird
 const abkuerzen=(p,x)=>{const m=(a,b)=>{let y=0;for(let i=a;i<b;i++)if(TILES[i].p&&G.own[i]!=null&&G.own[i]!==p.s)y+=rent(i);return y/7};return Math.max(.15,Math.min(.9,.45+(m(FORK+1,JOIN)-m(OUT,TILES.length)-x)/1200))};
 async function move(p,n){const weg=pathFrom(p.pos,n-1,false);let pass=false;const x=toll();
-  if(n>0&&!zu()&&[p.pos,...weg].includes(FORK)){pass=p.cash>=x&&await ask(p,`${who(p)} fährt durch Härkingen. Über die Passstrasse geht es schneller zum Gotthard, ${x?`aber die Vignette kostet ${x} Stutz`:'und die Vignette ist gerade gratis'}.`,[['Aussen herum',false],[x?`Passstrasse (−${x})`:'Passstrasse',true]],()=>Math.random()<abkuerzen(p,x));
+  if(n>0&&[p.pos,...weg].includes(FORK))if(ampel()&&n%2){log(`Rot am Gotthard: ${who(p)} fährt aussen herum.`);say(`${n} ist ungerade, die Ampel am Pass steht auf Rot. ${who(p)} fährt aussen herum.`,false);await wait(1100)}else{pass=p.cash>=x&&await ask(p,`${who(p)} fährt durch Härkingen. Über die Passstrasse geht es schneller zum Gotthard, ${x?`aber die Vignette kostet ${x} Stutz`:'und die Vignette ist gerade gratis'}.`,[['Aussen herum',false],[x?`Passstrasse (−${x})`:'Passstrasse',true]],()=>Math.random()<abkuerzen(p,x));
     if(pass&&x){p.cash-=x;topf(x);log(`${who(p)} klebt eine Vignette. Schräg.`);draw()}}
   await walk(p,pathFrom(p.pos,n,pass))}
 // Eine Karte vom Stapel. In Chaos und Föhnsturm liegen wilde Karten dabei; was gerade nichts bewirken könnte, wird übersprungen
@@ -354,7 +354,7 @@ async function turn(p){B.C.fs=p.s;cast('fs',p.s);tries={};
     const zwei=d[0]===d[1]&&doubles<9,t30=law('t30'),n=G.dice=t30?Math.max(...d):d[0]+d[1];say(spr(zwei?'pasch':'wurf',{p,x:`${d[0]} und ${d[1]}`})+(t30?` Bei Tempo 30 zählt nur die ${n}.`:''),false);
     if(zwei&&G.chaos){log(streich(p)?`${who(p)} zieht für den Pasch einen Streich.`:`Kein Streich für den Pasch: ${who(p)} hat die Hand voll.`);draw()}
     await wait(1000);zug.weg();
-    await move(p,n);await land(p);if(G.bo&&p.pos===G.bo.i&&!p.out&&!p.wash&&alive().length>1)await beimBoeoegg(p);
+    await move(p,n);await land(p);if(G.hv&&p.pos===G.hv.i&&!p.out&&!p.wash&&alive().length>1)await beiHelvetia(p);
     if(p.out||p.wash||p.skip||doubles===9||d[0]!==d[1]||alive().length<2)break}
   if(!p.out&&!p.wash&&alive().length>1&&buildable(p).length){if(auto(p))await build(p);else for(;;){const c=await ask(p,'Noch etwas, bevor du abgibst?',mehr(['Zug beenden',0]));if(!c)break;await tu(c);if(p.out||alive().length<2)return}}
   if(p.nochmal&&!p.out&&!p.wash&&!p.skip&&alive().length>1){p.nochmal=0;await tell(`Der Espresso wirkt: ${who(p)} ist gleich nochmals dran.`);return turn(p)}}
@@ -407,51 +407,54 @@ const UNTAT={
     zug.blick(i);await zug.effekt('bau',i);G.lvl[i]=(G.lvl[i]||0)+1;bell(700,3);draw();await meldung('fron',{t:TILES[i].n},`${who(p)} bekommt in <b>${TILES[i].n}</b> gratis: ${LVL[G.lvl[i]]}.`)}]
 };
 async function unheil(p,k){G.ruhe=0;const l=UNTAT[k][0](p);if(l.length)await UNTAT[k][1](p,l);zug.blick(null);draw()}
-// ---------- Neujahr, Böögg und Steuern ----------
+// ---------- Neujahr, Helvetia und Steuern ----------
 // Was bringt eine Regel wem? Miete pro Ort mal Chance, dass dort jemand landet, dazu Lohn und Baukosten. Grob, aber für alle gleich gerechnet
-function ertrag(p){const q=zu()?0:toll()?.45:.75;return mine(p.s).reduce((a,i)=>a+rent(i)*(i>=OUT?q:i>FORK&&i<JOIN?1-q:1),0)/7+lohn()/6+Math.min(p.cash*.4,buildable(p,1).reduce((a,i)=>a+cost(i),0))*(1-baumal())*.3}
+function ertrag(p){const q=(toll()?.45:.75)*(ampel()?.5:1);return mine(p.s).reduce((a,i)=>a+rent(i)*(i>=OUT?q:i>FORK&&i<JOIN?1-q:1),0)/7+lohn()/6+Math.min(p.cash*.4,buildable(p,1).reduce((a,i)=>a+cost(i),0))*(1-baumal())*.3}
 // Positiv, wenn die Regel den anderen mehr bringt als der Person an der Spitze
 function neigung(e,alt){const l=[...alive()].sort((a,b)=>worth(b)-worth(a)),weg=alt&&G[alt];if(alt)G[alt]=null;const vor=l.map(ertrag);probe=e;const d=l.map((p,i)=>ertrag(p)-vor[i]);probe=null;if(alt)G[alt]=weg;
   return(d.slice(1).reduce((a,b)=>a+b,0)/(l.length-1)-d[0])/(vor.reduce((a,b)=>a+b,0)/l.length+40)}
 // Zieht drei Möglichkeiten vom Stapel und nimmt eine davon. Je grösser der Vorsprung, desto eher eine, die das Feld zusammenhält. Zufall bleibt es immer
-const SANFT=1.6;
+const SANFT=1.6,KAFI=100;
 function sanft(k,l,alt=null){const i=[];for(let v=0;v<6&&i.length<Math.min(3,l.length);v++){const x=zieh(G.bag??={},k,l.length);if(!i.includes(x))i.push(x)}
   const w=alive().map(worth).sort((a,b)=>b-a),vorn=Math.max(0,Math.min(1,w[0]/(w.slice(1).reduce((a,b)=>a+b,0)/(w.length-1)||1)-1.2)),g=i.map(j=>Math.exp(SANFT*vorn*Math.max(-1,Math.min(1,neigung(l[j],alt)*4))));
   let x=Math.random()*g.reduce((a,b)=>a+b,0),n=g.findIndex(y=>(x-=y)<0);if(n<0)n=0;G.bag[k]=[...i.filter((_,j)=>j!==n),...G.bag[k].filter(j=>!i.includes(j))];return l[i[n]]}
 async function neujahr(){alive().forEach(p=>p.jahr=0);G.js=G.round;const e=sanft('jahr',JAHRE,'jahr');G.jahr={...e};bell(520,5);zug.blick(-1);draw();
   await tell(`${spr('neujahr')} <b>${e.n}</b>: ${e.d}<small class="eff">Gilt, bis wieder alle am Zahltag vorbei sind.</small>`,false);zug.blick(null);log(`Dieses Jahr: <b>${e.n}</b>. ${e.d}`)}
-async function boeoeggKommt(){const i=pick(TILES.map((_,j)=>j).filter(j=>TILES[j].r&&j!==G.cow&&!G.pl.some(p=>!p.out&&p.pos===j)));G.bo={i,n:0,t:2+Math.floor(Math.random()*(alive().length+1))};
-  draw();zug.blick(i);bell(330,4);await zug.boeoegg(i);await tell(`${spr('boeda',{t:`<b>${TILES[i].n}</b>`})}<small class="eff">Knallt es schnell, wird der Sommer gut. Dauert es länger als eine Runde, wird er schlecht. Wer dort landet, darf zündeln oder ihn weiterschieben.</small>`,false);zug.blick(null);log(`Der Böögg steht in <b>${TILES[i].n}</b>. Die Lunte brennt.`)}
-async function beimBoeoegg(p){const i=G.bo.i,hier=G.lvl[i]&&G.own[i]!=null?G.own[i]:null,k=await ask(p,`Vor ${who(p)} steht der Böögg und raucht.`,[['Anzünden',1],['Weiterschieben',2],['In Ruhe lassen',0]],()=>hier===p.s?2:Math.random()<(hier!=null?.7:.35)?1:Math.random()<.4?2:0,{ms:600});
-  if(k===1){await tell(spr('boelunte',{p}));return knall()}
-  if(k===2){let j=i;for(let v=0;v<3||!TILES[j].r||j===G.cow;v++)j=next(j,false);G.bo.i=j;draw();await zug.boeoegg(j);await tell(spr('boeweg',{p,t:`<b>${TILES[j].n}</b>`}))}}
-async function knall(){const{i,n}=G.bo,gut=n<=G.pl.filter(p=>!p.out).length;zug.blick(i);await zug.effekt('knall',i);
+const launeGut=()=>G.hv.n<=alive().length; // eine Runde lang wartet sie gern
+async function helvetiaKommt(){const i=pick(TILES.map((_,j)=>j).filter(j=>TILES[j].r&&j!==G.cow&&!G.pl.some(p=>!p.out&&p.pos===j)));G.hv={i,n:0,t:2+Math.floor(Math.random()*(alive().length+1))};
+  draw();zug.blick(i);bell(520,3);await zug.helvetia(i);await tell(`${spr('helda',{t:`<b>${TILES[i].n}</b>`})}<small class="eff">Packt sie den Koffer bald aus, hat sie gute Laune. Wartet sie länger als eine Runde, wird sie muff. Wer bei ihr landet, darf ihr einen Kafi spendieren oder den Koffer tragen.</small>`,false);zug.blick(null);log(`Helvetia wartet in <b>${TILES[i].n}</b>.`)}
+async function beiHelvetia(p){const i=G.hv.i,meins=G.lvl[i]&&G.own[i]===p.s,gut=launeGut(),k=await ask(p,`Helvetia steht neben ihrem Koffer und ist ${gut?'guter Laune':'muff'}. Was macht ${who(p)}?${p.cash>=KAFI?'<small class="eff">Nach einem Kafi hat sie immer gute Laune und packt gleich aus.</small>':''}`,[...(p.cash>=KAFI?[[`Kafi spendieren (−${KAFI})`,1]]:[]),['Koffer weitertragen',2],['Grüezi sagen und gehen',0]],()=>{const r=Math.random();return p.cash>KAFI*6&&r<(gut?.35:meins?.8:.45)?1:r<(meins&&!gut?1:.7)?2:0},{ms:600});
+  if(k===1){p.cash-=KAFI;topf(KAFI);draw();await tell(spr('helkafi',{p}));return auspacken(true)}
+  if(k===2){let j=i;for(let v=0;v<3||!TILES[j].r||j===G.cow;v++)j=next(j,false);G.hv.i=j;draw();await zug.helvetia(j,!gut);await tell(spr('heltragen',{p,t:`<b>${TILES[j].n}</b>`}))}}
+// Nach jedem Zug: Sie wartet, wird vielleicht muff und packt irgendwann aus
+async function warten(){const vor=launeGut();G.hv.n++;if(--G.hv.t<=0)return auspacken(launeGut());if(vor&&!launeGut()){draw();await zug.helvetia(G.hv.i,true);const h=spr('helmuff',{t:`<b>${TILES[G.hv.i].n}</b>`});log(h);await tell(h,false)}}
+async function auspacken(gut){const{i}=G.hv;zug.blick(i);await zug.effekt('koffer',i,gut);
   // Region: die nächste, in der man etwas kaufen und bebauen kann
   let g=null;for(let l=[i],v=0;!g&&v<8;v++,l=l.flatMap(neben))g=TILES[l.find(j=>TILES[j].r)]?.g;
-  const fertig=e=>e.region==null?e:{...e,miete:[e.region,g],d:e.d.replace('{g}',GROUPS[g].n)},e=fertig(sanft(gut?'sommer+':'sommer-',SOMMER[gut?'gut':'schlecht'].map(fertig),'orakel'));
-  const h=G.lvl[i]>0,nah=umkreis(i),fl=alive().filter(p=>!p.wash&&nah.includes(p.pos)).map(p=>[p,3+Math.floor(Math.random()*5)]);
-  G.bo=null;G.ruhe=0;if(h)G.lvl[i]--;G.orakel={...e,until:G.round+3};zug.boeoegg(null);
+  const fertig=e=>e.region==null?e:{...e,miete:[e.region,g],d:e.d.replace('{g}',GROUPS[g].n)},k=gut?'gut':'muff',e=fertig(sanft('koffer-'+k,KOFFER[k].map(fertig),'koffer'));
+  const h=!gut&&G.lvl[i]>0,nah=umkreis(i),fl=alive().filter(p=>!p.wash&&nah.includes(p.pos)).map(p=>[p,3+Math.floor(Math.random()*5)]);
+  G.hv=null;G.ruhe=0;if(h)G.lvl[i]--;G.koffer={...e,until:G.round+3};zug.helvetia(null);
   if(fl.length){zug.blick(-1);await Promise.all(fl.map(([p,x])=>{let j=p.pos,geld=false;while(x--){j=next(j,false);geld||=j===0}p.pos=j;return zug.fly(p.s,j).then(()=>geld&&zahltag(p))}))}draw();
-  await tell(`${spr('boeknall',{t:`<b>${TILES[i].n}</b>`})} ${gut?'Das ging schnell':'Das hat gedauert'}: <b>${e.n}!</b> ${e.d}<small class="eff">${h?`Das Haus in ${TILES[i].n} verliert eine Stufe. `:''}${fl.length?`${fl.map(([p,x])=>`${who(p)} fliegt ${x} Felder weiter`).join(', ')}. `:''}Gilt bis Ende Runde ${G.orakel.until-1}.</small>`,false,600);zug.blick(null);log(`<b>${e.n}!</b> ${e.d}`)}
+  await tell(`${spr('helauf',{t:`<b>${TILES[i].n}</b>`})} Sie ist ${gut?'guter Laune':'muff'}: <b>${e.n}!</b> ${e.d}<small class="eff">${h?`Ihr Schild lehnte am Haus in ${TILES[i].n}, dort fehlt jetzt eine Stufe. `:''}${fl.length?`${fl.map(([p,x])=>`${who(p)} reist ${x} Felder mit`).join(', ')}. `:''}Gilt bis Ende Runde ${G.koffer.until-1}.</small>`,false,600);zug.blick(null);log(`<b>${e.n}!</b> ${e.d}`)}
 // Genossenschaft: alle fünf Runden Einkommenssteuer für alle, danach Rückvergütung zu gleichen Teilen
 const steuer=x=>tens(.2*Math.max(0,Math.min(x,1500)-500)+.4*Math.max(0,x-1500));
 async function steuern(){const l=alive(),z=l.map(p=>Math.min(Math.floor(p.cash/10)*10,steuer(p.ein||0))),x=Math.floor(z.reduce((a,b)=>a+b,0)/l.length/10)*10;l.forEach((p,i)=>{p.cash+=x-z[i];p.ein=0});bell(440,3);draw();
   const d=l.map((p,i)=>x-z[i]);await tell(`${spr('abrechnung')} ${x?`Rückvergütung: <b>${x} Stutz</b> für alle.`:'Niemand hat genug verdient, es gibt nur Kafi.'}<small class="eff">20 % auf Einkommen über 500, 40 % über 1500.${x?` Unter dem Strich: ${l.map((p,i)=>`${who(p)} ${d[i]<0?'−':d[i]?'+':'±'}${Math.abs(d[i])}`).join(', ')}.`:''}</small>`,false);if(x)log(`Rückvergütung der Genossenschaft: ${x} Stutz für alle.`)}
 
-async function runde(){for(const k of['law','ev','orakel'])if(G[k]&&G.round>=G[k].until){if(k!=='ev')log(k==='law'?`Das Gesetz «${G.law.n}» läuft aus.`:`Der Sommer ist vorbei: ${G.orakel.n}.`);G[k]=null}
+async function runde(){for(const k of['law','ev','koffer'])if(G[k]&&G.round>=G[k].until){if(k!=='ev')log(k==='law'?`Das Gesetz «${G.law.n}» läuft aus.`:`Helvetias Koffer ist wieder zu: «${G.koffer.n}» gilt nicht mehr.`);G[k]=null}
   for(const i in G.z)if(G.round>=G.z[i].u)delete G.z[i];
   draw();if(G.round%2===0){const k=karte('klatsch',KLATSCH);cast('klatsch',k);klatsch(k)}
   if(G.gen&&G.round%5===0)await steuern();
   const c=CHAOS[G.chaos];if(!c||alive().length<2)return;
   await moveCow();if(G.round%c.nach===0){const l=alive().filter(streich);draw();if(l.length)log(`Neue Streiche für ${l.map(who).join(', ')}.`);const voll=alive().filter(p=>!l.includes(p));if(voll.length)log(`Hand voll, kein neuer Streich: ${voll.map(who).join(', ')}.`)}
-  // Je länger keine wilde Karte kam, desto eher schaut der Böögg vorbei
+  // Je länger keine wilde Karte kam, desto eher schaut Helvetia vorbei
   G.ruhe++;const neu=alive().every(p=>p.jahr)||G.round-G.js>=10;
   if(neu)await neujahr();else if(G.round%c.vote===0)await vote();else if(G.round%c.ev===0)await ereignis();
-  if(!neu&&!G.bo&&!G.orakel&&Math.random()<c.boeoegg*G.ruhe)await boeoeggKommt()}
+  if(!neu&&!G.hv&&!G.koffer&&Math.random()<c.helvetia*G.ruhe)await helvetiaKommt()}
 const klatsch=k=>{notiz(`<b>Dorfklatsch:</b> ${k}`);if(innerWidth<1101)joke(`<b>Dorfklatsch:</b> ${k}`)};
 async function play(){for(;;){
   if(alive().length<2||(G.max&&G.round>G.max))return finish();
-  const p=me();if(!p.out){draw();store.set(G);await turn(p);zug.weg();if(G.bo&&alive().length>1&&(G.bo.n++,--G.bo.t<=0))await knall()}
+  const p=me();if(!p.out){draw();store.set(G);await turn(p);zug.weg();if(G.hv&&alive().length>1)await warten()}
   do{G.turn++;if(G.turn>=G.pl.length){G.turn=0;G.round++;if(!(G.max&&G.round>G.max)&&alive().length>1)await runde()}}while(me().out&&alive().length>1)}}
 async function finish(){store.set(null);const r=[...G.pl].sort((a,b)=>b.out-a.out?a.out-b.out:worth(b)-worth(a));G.turn=r[0].s;B.C.fs=r[0].s;cast('fs',r[0].s);draw();bell(520,5);
   const h=`Feierabend! ${who(r[0])} gewinnt mit einem Vermögen von <b>${worth(r[0])} Stutz</b> und wird zum Gemeindepräsidium gedrängt. ${r.slice(1).map((p,i)=>`${i+2}. ${esc(p.n)} (${p.out?'pleite':worth(p)})`).join(', ')}.`;
@@ -475,7 +478,7 @@ $('snd').onclick=()=>{sound=!sound;tog('snd',sound);ton()};
 let besitzt=null;
 function licht(k=null){if(besitzt===k)return;besitzt=k;$('besitz').hidden=k==null;if(k==null||k==='gilt')B.leuchte(null);if(G&&$('setup').hidden){if(k!=null)maleBesitz();[...$('players').children].forEach?.(b=>b.setAttribute('aria-pressed',+b.dataset.s===k))}inset()}
 // Tipp auf die Kopfzeile: alles, was gerade gilt
-function maleGilt(){const l=GILT.filter(([k])=>G[k]).map(([k,t])=>[t+(k==='jahr'?', bis alle am Zahltag vorbei sind':`, bis Ende Runde ${G[k].until-1}`),G[k].n,G[k].d]);if(G.bo)l.push(['Lunte brennt','Böögg: '+TILES[G.bo.i].n,'Wer dort landet, darf zündeln oder ihn weiterschieben.']);
+function maleGilt(){const l=GILT.filter(([k])=>G[k]).map(([k,t])=>[t+(k==='jahr'?', bis alle am Zahltag vorbei sind':`, bis Ende Runde ${G[k].until-1}`),G[k].n,G[k].d]);if(G.hv)l.push([!launeGut()?'Sie ist muff':'Sie hat gute Laune','Helvetia wartet: '+TILES[G.hv.i].n,'Wer dort landet, darf ihr einen Kafi spendieren oder den Koffer tragen.']);
   if(G.gen)l.push(['Genossenschaft','Einkommenssteuer','Alle fünf Runden: 20 % auf Einkommen über 500, 40 % über 1500. Der Topf geht zu gleichen Teilen an alle.']);
   $('besitz').innerHTML=`<header><h2>Was gilt gerade?</h2><button type="button" aria-label="Schliessen">×</button></header>${l.length?`<ul>${l.map(([t,n,d])=>`<li><i style="background:var(--main)"></i><span><b>${esc(n)}</b><small>${esc(t)}</small><small class="was">${esc(d)}</small></span></li>`).join('')}</ul>`:'<p>Im Moment nur die normalen Regeln.</p>'}`}
 function maleBesitz(){if(besitzt==='gilt')return maleGilt();const p=G.pl[besitzt];if(!p)return licht();const l=mine(p.s),c=SEATS[p.k].c,gs=[...new Set(l.map(i=>TILES[i].g))].sort((a,b)=>Object.keys(GROUPS).indexOf(a)-Object.keys(GROUPS).indexOf(b));B.leuchte(l,c);
@@ -494,14 +497,14 @@ function figuren(){SEATS.forEach((_,i)=>{const e=$('f'+i);if(e)e.innerHTML=figKn
 function waehle(i,jetzt,weg,cb){const d=$('wahl');d.innerHTML=`<h2>Wer willst du sein?</h2><div>${FIGS.map(f=>`<button type="button" data-m="${f.m}" ${weg.includes(f.m)&&f.m!==jetzt?'disabled':''} aria-pressed="${f.m===jetzt}"><img src="${B.portrait(f.m,SEATS[i].c)}" alt="">${f.n}</button>`).join('')}</div>`;d.hidden=false;
   d.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;d.hidden=true;cb(b.dataset.m)};d.onkeydown=e=>{if(e.key==='Escape')d.hidden=true};d.querySelector('[aria-pressed=true]')?.focus()}
 $('seats').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const i=+b.dataset.f;waehle(i,sitz[i].f,[],m=>{const j=sitz.findIndex((s,k)=>k!==i&&s.f===m);if(j>=0)sitz[j].f=sitz[i].f;sitz[i].f=m;figuren()})};
-const ARTEN=['Würfeln, kaufen, ersteigern, handeln, bauen, kassieren. Ohne Überraschungen, ausser den Karten.','Berta blockiert Strassen, jeder Pasch bringt einen Streich, und jedes neue Jahr bringt ein neues Gesetz. Manche Karte löst ein Hochwasser aus, und ab und zu kommt der Böögg.','Die meisten Karten sind wild: Hochwasser, Lawinen, Erdbeben, Amtspannen. Beträge auf Karten zählen doppelt. Dazu neue Gesetze, Streiche ohne Ende und der Böögg mit brennender Lunte.'];
+const ARTEN=['Würfeln, kaufen, ersteigern, handeln, bauen, kassieren. Ohne Überraschungen, ausser den Karten.','Berta blockiert Strassen, jeder Pasch bringt einen Streich, und jedes neue Jahr bringt ein neues Gesetz. Manche Karte löst ein Hochwasser aus, und ab und zu kommt Helvetia mit dem Koffer vorbei.','Die meisten Karten sind wild: Hochwasser, Lawinen, Erdbeben, Amtspannen. Beträge auf Karten zählen doppelt. Dazu neue Gesetze, Streiche ohne Ende und Helvetia, die mit dem Koffer durchs Land reist.'];
 const artinfo=()=>{$('artinfo').textContent=ARTEN[modus()]};
 const modus=()=>$('m3').checked?2:$('m2').checked?1:0;
-const neu=(pl)=>{const c=CHAOS[modus()],g={pl:pl.map((x,s)=>({s,k:x.i,f:x.f,n:x.n,bot:x.k==='b',cash:ECO.start+s*ECO.head,pos:0,skip:0,wash:0,out:false,ein:0,hand:[]})),own:{},lvl:{},turn:0,round:1,law:null,ev:null,pot:0,z:{},v:2,max:+$('len').value,chaos:modus(),cow:20,gen:$('gen').checked?1:0,jahr:null,orakel:null,bo:null,ruhe:0,js:1};G=g;if(c)for(let k=0;k<c.hand;k++)g.pl.forEach(streich);return g};
+const neu=(pl)=>{const c=CHAOS[modus()],g={pl:pl.map((x,s)=>({s,k:x.i,f:x.f,n:x.n,bot:x.k==='b',cash:ECO.start+s*ECO.head,pos:0,skip:0,wash:0,out:false,ein:0,hand:[]})),own:{},lvl:{},turn:0,round:1,law:null,ev:null,pot:0,z:{},v:2,max:+$('len').value,chaos:modus(),cow:20,gen:$('gen').checked?1:0,jahr:null,koffer:null,hv:null,ruhe:0,js:1};G=g;if(c)for(let k=0;k<c.hand;k++)g.pl.forEach(streich);return g};
 function schirm(z){$('setup').dataset.z=z;tischinfo();const o=$('wo');if(o)[...o.children].forEach?.(b=>b.setAttribute('aria-pressed',(b.dataset.w==='hier')===(z==='hier')))}
 function menu(z='hier'){run++;if(!on)wach(false);los=null;schliess=null;liest=false;B.C.wide=true;$('setup').hidden=false;document.body.classList.add('setup');document.body.classList.remove('gast');$('bar').hidden=$('deed').hidden=$('card').hidden=$('handel').hidden=$('wahl').hidden=$('tisch').hidden=true;licht();drehe();B.C.ort=null;B.hideDice();B.C.follow=false;document.title=TITEL;const s=store.get();$('resume').hidden=!s?.pl;$('resume').textContent=s?.netz?`Raum ${s.netz.code} fortsetzen`:'Weiterspielen';$('round').textContent='';schirm(z);if(z!=='hier')maleNetz();inset()}
 function buehne(g){run++;schliess=null;B.C.wide=false;G=g;seen={};$('setup').hidden=true;document.body.classList.remove('setup');$('log').lastElementChild.innerHTML='';$('card').hidden=$('handel').hidden=$('deed').hidden=$('wahl').hidden=true;B.hideDice();
-  licht();B.C.ort=null;TILES.forEach((t,i)=>{if(t.p){B.setTile(i);B.zustand(i,null)}});B.clearPieces();G.pl.forEach(p=>B.addPiece(p.s,p.pos,p.f,SEATS[p.k].c));B.setCow(G.chaos?G.cow:null);B.setBoeoegg(null);if(G.bo)B.setBoeoegg(G.bo.i);setFollow(true)}
+  licht();B.C.ort=null;TILES.forEach((t,i)=>{if(t.p){B.setTile(i);B.zustand(i,null)}});B.clearPieces();G.pl.forEach(p=>B.addPiece(p.s,p.pos,p.f,SEATS[p.k].c));B.setCow(G.chaos?G.cow:null);B.setHelvetia(null);if(G.hv)B.setHelvetia(G.hv.i,G.hv.n>alive().length);setFollow(true)}
 function begin(g){buehne(g);wach(true);draw();say('Hopp Schwiiz! Wer zuletzt pleite ist, gewinnt.');play()}
 $('setup').onsubmit=e=>{e.preventDefault();const z=$('setup').dataset.z;if(z==='frei')return $('code')?.value?beitreten():eroeffnen();if(z==='gast')return;if(z==='host')return startOnline();
   const pl=SEATS.map((s,i)=>({i,k:$('k'+i).value,n:$('n'+i).value.trim()||s.n,f:sitz[i].f})).filter(x=>x.k);
@@ -599,7 +602,7 @@ if($('wo'))$('wo').onclick=e=>{const w=e.target.closest('[data-w]')?.dataset.w;i
 // ---------- Gast: spielt ab, was der Gastgeber schickt ----------
 // Texte kommen von einem anderen Gerät: nur harmlose Auszeichnung durchlassen
 function rein(h){const d=new DOMParser().parseFromString(String(h),'text/html');(function w(n){for(const c of[...n.childNodes]){if(c.nodeType===3)continue;if(c.nodeType!==1||!/^(B|I|SMALL|DIV|SPAN|BR|H2|P|STRONG)$/.test(c.tagName)){c.remove();continue}for(const a of[...c.attributes])if(!(a.name==='class'||a.name==='style'&&/^background:#[0-9a-f]{6}$/i.test(a.value)))c.removeAttribute(a.name);w(c)}})(d.body);return d.body.innerHTML}
-const stand=g=>{g.pl.forEach(p=>{for(const k of['s','k','cash','pos','wash','skip'])p[k]=+p[k]||0;if(!FIGS.some(f=>f.m===p.f))p.f=FIGS[0].m;p.k%=SEATS.length});g.z=Object.fromEntries(Object.entries(g.z||{}).filter(([i,z])=>TILES[i]?.p&&ZUSTAND[z?.a]).map(([i,z])=>[i,{a:z.a,u:+z.u||0}]));if(g.bo)g.bo=TILES[g.bo.i]?{i:+g.bo.i}:null;for(const k of['jahr','law','ev','orakel'])if(g[k]&&typeof g[k]!=='object')g[k]=null;return g};
+const stand=g=>{g.pl.forEach(p=>{for(const k of['s','k','cash','pos','wash','skip'])p[k]=+p[k]||0;if(!FIGS.some(f=>f.m===p.f))p.f=FIGS[0].m;p.k%=SEATS.length});g.z=Object.fromEntries(Object.entries(g.z||{}).filter(([i,z])=>TILES[i]?.p&&ZUSTAND[z?.a]).map(([i,z])=>[i,{a:z.a,u:+z.u||0}]));if(g.hv)g.hv=TILES[g.hv.i]?{i:+g.hv.i,n:+g.hv.n||0}:null;for(const k of['jahr','law','ev','koffer'])if(g[k]&&typeof g[k]!=='object')g[k]=null;return g};
 const reihe=[];let dran=false,antw={},an=0;
 function vomHost(m){if(on?.rolle!=='gast')return;if(m.k==='antwort'){antw[m.a[0]]?.(m.a[1]);delete antw[m.a[0]];return}
   if(m.k==='start'||m.k==='lobby'||m.k==='nein')reihe.length=0;reihe.push(m);pumpe()}
@@ -610,7 +613,7 @@ const SPIEL={
   lobby(l,seat,code){on.lob=l;on.seat=seat;on.code=code;if(on.phase!=='lobby'||$('setup').hidden||$('setup').dataset.z!=='gast'){on.phase='lobby';netzMsg='';menu('gast');wach(true)}else maleNetz()},
   start(x){on.phase='spiel';on.seat=x.seat;on.tempo=x.tempo;tempo(x.tempo);buehne(stand(x.G));document.body.classList.add('gast');B.C.fs=x.fs;maleSpiel();wach(true);zeig(rein(x.h||''),false);if(x.card)SPIEL.card(...x.card);if(x.frage)SPIEL.ask(x.frage);if(x.seat<0)joke('Du schaust zu. Popcorn nicht vergessen.')},
   G(g){G=stand(g);maleSpiel()},say(h,l,ms){zeig(rein(h),l,ms)},log(h){notiz(rein(h))},bell:ton,klatsch(k){klatsch(rein(k))},
-  hop(s,a){G.pl[s].pos=a[a.length-1];return B.hop(s,a)},fly(s,i){G.pl[s].pos=i;B.fly(s,i)},roll:(s,d)=>B.roll(s,d),cow:i=>{B.setCow(i)},dice(){B.hideDice()},fs(s){B.C.fs=s},blick(o){B.C.ort=o==null?null:+o},boeoegg(i){B.setBoeoegg(i==null||!TILES[i]?null:+i)},los(f){lauf(f.slice(0,12).map(l=>l.map(Number).filter(i=>TILES[i])))},effekt(a,i,x){const k={flut:900,boe:900,lawine:160,riss:140,beben:110,knall:90}[a];if(k)krach(k,a==='beben'?1.6:1.2);return B.effekt(a,i,x)},tempo(v){on.tempo=v;tempo(v)},
+  hop(s,a){G.pl[s].pos=a[a.length-1];return B.hop(s,a)},fly(s,i){G.pl[s].pos=i;B.fly(s,i)},roll:(s,d)=>B.roll(s,d),cow:i=>{B.setCow(i)},dice(){B.hideDice()},fs(s){B.C.fs=s},blick(o){B.C.ort=o==null?null:+o},helvetia(i,m){B.setHelvetia(i==null||!TILES[i]?null:+i,!!m)},los(f){lauf(f.slice(0,12).map(l=>l.map(Number).filter(i=>TILES[i])))},effekt(a,i,x){const k={flut:900,boe:900,lawine:160,riss:140,beben:110,koffer:240}[a];if(k)krach(k,a==='beben'?1.6:1.2);return B.effekt(a,i,x)},tempo(v){on.tempo=v;tempo(v)},
   card(a,h){zeigKarte(a==='post'?'post':'idea',rein(h))},cardx(){$('card').hidden=true},
   ask(f){on.frage=f.id;const ich=f.s===on.seat,p=G.pl[f.s];zeig(rein(f.h)+(!ich&&p?`<small class="eff">Wir warten auf ${who(p)}.</small>`:!p?'<small class="eff">Wir warten auf den Gastgeber.</small>':''),false);if(!ich)return;
     if(f.deed!=null&&breit()&&TILES[f.deed])deed(f.deed);if(document.hidden)document.title='● Du bist dran!';ton(560,2);knoepfe(f.o,i=>{licht();document.title=TITEL;$('deed').hidden=true;NET.send({k:'ans',id:f.id,i})})},

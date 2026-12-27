@@ -66,7 +66,7 @@ const SEATS = [
   {n:'Ueli',c:'#18a077',m:'hund'}, {n:'Jean-Claude',c:'#ef6aa0',m:'horn'}
 ];
 const JOKES = {
-  boeoegg:'Der Böögg. Je schneller ihm der Kopf wegfliegt, desto schöner wird der Sommer. Statistisch stimmt es nie.',
+  helvetia:'Helvetia. Sonst steht sie auf der Münze, heute auf der Strasse.',
   matterhorn:'Das Matterhorn. Steht seit Jahren in dieser Pose fürs Foto.',
   jet:'Jet d’Eau: 500 Liter pro Sekunde. Aber dusch du mal länger als fünf Minuten.',
   bundeshaus:'Im Bundeshaus wird gerade ein Kompromiss über den Kompromiss gesucht.',
