@@ -42,6 +42,9 @@ Chaos and Föhnsturm also have:
 
 **Genossenschaft** can be switched on for any level: every five rounds everyone pays income tax, and the pot is shared out equally.
 
+**Schnellstart** deals everyone two random places at the start, worth about the same in total. Everyone starts with the same money,
+and the first player is drawn by lot.
+
 Tapping the line under the title shows everything that currently applies.
 
 ## Hosting

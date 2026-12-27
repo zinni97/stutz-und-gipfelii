@@ -487,10 +487,16 @@ async function runde(){const n=[],vorbei=[];let fuss='';log(`Runde ${G.round}`,'
     if(!neu&&!G.hv&&!G.koffer&&alive().length>1&&Math.random()<c.helvetia*G.ruhe){n.push(await helvetiaKommt());const t=`<b>${TILES[G.hv.i].n}</b>`;an(()=>spr('helda',{t}))}}
   // Klatsch steht unten auf dem Dorfblatt oder, wenn sonst nichts los ist, im Verlauf
   const k=G.round%2===0||n.length?karte('klatsch',KLATSCH):'';if(n.length)await blatt(n,vorbei,fuss||k);else if(k)log(`<b>Dorfklatsch:</b> ${k}`)}
-async function play(){for(;;){
+// Neues Spiel: Das Los bestimmt, wer beginnt. Beim Schnellstart steht auf dem Dorfblatt, wer was bekommen hat
+async function eroeffnung(){delete G.frisch;const p=me();log(`Das Los hat entschieden: ${who(p)} beginnt`,p.s);
+  if(G.schnell){for(const q of G.pl){const l=mine(q.s);log(`${who(q)} startet mit ${l.map(i=>TILES[i].n).join(' und ')}`,q.s);l.forEach(i=>zeigMarke(i,q.n))}
+    return blatt([['Schnellstart','Zwei Orte für alle',G.pl.map(q=>`${who(q)}: ${mine(q.s).map(i=>TILES[i].n).join(' und ')}`).join('<br>')],['Das Los hat entschieden',`${esc(p.n)} beginnt`,'Alle starten mit gleich viel Geld.']],[],'')}
+  zeigMarke({s:p.s},'beginnt');sagt(p,'<b>Beginnt.</b> So will es das Los.');await wait(1500)}
+async function play(){if(G.frisch)await eroeffnung();for(;;){
   if(alive().length<2||(G.max&&G.round>G.max))return finish();
   const p=me();if(!p.out){draw();store.set(G);await turn(p);zug.weg();if(G.hv&&alive().length>1)await warten()}
-  do{G.turn++;if(G.turn>=G.pl.length){G.turn=0;G.round++;if(!(G.max&&G.round>G.max)&&alive().length>1)await runde()}}while(me().out&&alive().length>1)}}
+  do{G.turn=(G.turn+1)%G.pl.length;if(G.turn===(G.erst||0)){G.round++; // eine Runde endet dort, wo sie begonnen hat
+    if(!(G.max&&G.round>G.max)&&alive().length>1)await runde()}}while(me().out&&alive().length>1)}}
 async function finish(){store.set(null);const r=[...G.pl].sort((a,b)=>b.out-a.out?a.out-b.out:worth(b)-worth(a));G.turn=r[0].s;B.C.fs=r[0].s;cast('fs',r[0].s);draw();bell(520,5);
   const h=`Feierabend! ${who(r[0])} gewinnt mit einem Vermögen von <b>${worth(r[0])} Stutz</b> und wird zum Gemeindepräsidium gedrängt. ${r.slice(1).map((p,i)=>`${i+2}. ${esc(p.n)} (${p.out?'pleite':worth(p)})`).join(', ')}.`;
   await ask({bot:false},h,[['Nomol!',1]]);on?.rolle==='host'?lobbyAuf():menu()}
@@ -537,7 +543,12 @@ $('seats').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const i
 const ARTEN=['Würfeln, kaufen, ersteigern, handeln, bauen, kassieren. Ohne Überraschungen, ausser den Karten.','Berta blockiert Strassen, jeder Pasch bringt einen Streich, und jedes neue Jahr bringt ein neues Gesetz. Manche Karte löst ein Hochwasser aus, und ab und zu kommt Helvetia mit dem Koffer vorbei.','Die meisten Karten sind wild: Hochwasser, Lawinen, Erdbeben, Amtspannen. Beträge auf Karten zählen doppelt. Dazu neue Gesetze, Streiche ohne Ende und Helvetia, die mit dem Koffer durchs Land reist.'];
 const artinfo=()=>{$('artinfo').textContent=ARTEN[modus()]};
 const modus=()=>$('m3').checked?2:$('m2').checked?1:0;
-const neu=(pl)=>{const c=CHAOS[modus()],g={pl:pl.map((x,s)=>({s,k:x.i,f:x.f,n:x.n,bot:x.k==='b',cash:ECO.start+s*ECO.head,pos:0,skip:0,wash:0,out:false,ein:0,hand:[]})),own:{},lvl:{},turn:0,round:1,law:null,ev:null,pot:0,z:{},v:2,max:+$('len').value,chaos:modus(),cow:20,gen:$('gen').checked?1:0,jahr:null,koffer:null,hv:null,ruhe:0,js:1};G=g;if(c)for(let k=0;k<c.hand;k++)g.pl.forEach(streich);return g};
+// Schnellstart: alle bekommen zwei zufällige Orte, nie zwei aus derselben Region und zusammen ungefähr gleich viel wert
+function verteile(g){const o=TILES.map((_,i)=>i).filter(i=>TILES[i].p);let best=null;
+  for(let v=0;v<400&&!(best?.d<=150);v++){const m=misch(o.length),l=g.pl.map((_,s)=>[o[m[2*s]],o[m[2*s+1]]]);if(l.some(([a,b])=>TILES[a].g===TILES[b].g))continue;
+    const w=l.map(([a,b])=>TILES[a].p+TILES[b].p),d=Math.max(...w)-Math.min(...w);if(!best||d<best.d)best={d,l}}
+  best.l.forEach((l,s)=>l.forEach(i=>g.own[i]=s))}
+const neu=(pl)=>{const c=CHAOS[modus()],g={pl:pl.map((x,s)=>({s,k:x.i,f:x.f,n:x.n,bot:x.k==='b',cash:ECO.start,pos:0,skip:0,wash:0,out:false,ein:0,hand:[]})),own:{},lvl:{},turn:0,round:1,law:null,ev:null,pot:0,z:{},v:2,max:+$('len').value,chaos:modus(),cow:20,gen:$('gen').checked?1:0,jahr:null,koffer:null,hv:null,ruhe:0,js:1,frisch:1,schnell:$('schnell').checked?1:0};g.turn=g.erst=Math.floor(Math.random()*g.pl.length);if(g.schnell)verteile(g);G=g;if(c)for(let k=0;k<c.hand;k++)g.pl.forEach(streich);return g};
 function schirm(z){$('setup').dataset.z=z;tischinfo();const o=$('wo');if(o)[...o.children].forEach?.(b=>b.setAttribute('aria-pressed',(b.dataset.w==='hier')===(z==='hier')))}
 function menu(z='hier'){run++;if(!on)wach(false);los=null;schliess=null;liest=false;B.C.wide=true;$('setup').hidden=false;document.body.classList.add('setup');document.body.classList.remove('gast');$('bar').hidden=$('deed').hidden=$('card').hidden=$('handel').hidden=$('wahl').hidden=$('tisch').hidden=true;licht();drehe();B.C.ort=null;B.hideDice();B.C.follow=false;document.title=TITEL;const s=store.get();$('resume').hidden=!s?.pl;$('resume').textContent=s?.netz?`Raum ${s.netz.code} fortsetzen`:'Weiterspielen';$('round').textContent='';schirm(z);if(z!=='hier')maleNetz();inset()}
 function buehne(g){run++;schliess=null;B.C.wide=false;G=g;seen={};geld={};plus={};verlauf=[];seit={};redezeit=Math.floor(Math.random()*3);for(const w in blasen)weg(w);$('marken').innerHTML='';$('setup').hidden=true;document.body.classList.remove('setup');notiz(`Runde ${g.round}`,'r');$('card').hidden=$('handel').hidden=$('deed').hidden=$('wahl').hidden=true;B.hideDice();
@@ -575,7 +586,7 @@ let wl=null,munter=false;async function wach(v){munter=v;try{if(v)wl=await navig
 document.addEventListener?.('visibilitychange',()=>{if(!document.hidden&&munter)wach(true)});
 addEventListener('beforeunload',e=>{if(on?.rolle==='host'&&on.phase==='spiel')e.preventDefault()});
 
-const lobbyBild=()=>({s:on.lob.map(x=>({k:x.k,n:x.n,f:x.f,da:x.k!=='o'||on.con[x.t]!=null})),modus:modus(),gen:$('gen').checked,len:$('len').value});
+const lobbyBild=()=>({s:on.lob.map(x=>({k:x.k,n:x.n,f:x.f,da:x.k!=='o'||on.con[x.t]!=null})),modus:modus(),gen:$('gen').checked,schnell:$('schnell').checked,len:$('len').value});
 function lobbyAn(){for(const[t,id]of Object.entries(on.con))NET.send({k:'lobby',a:[lobbyBild(),on.lob.findIndex(x=>x.t===t),on.code]},id)}
 function maleNetz(){const z=$('setup').dataset.z,e=$('netz');if(z==='hier')return;
   if(z==='frei'){const v=zettel();e.innerHTML=`<label class="feld" for="ich"><b>Dein Name</b><input id="ich" maxlength="14" autocomplete="off" value="${esc(lager.get('stutz-name')||'')}" placeholder="Heidi"></label>
@@ -586,7 +597,7 @@ function maleLobby(){const z=$('setup').dataset.z;if(z!=='host'&&z!=='gast')retu
   const f=document.activeElement,fid=f?.dataset?.n!=null&&e.contains(f)?[f.dataset.n,f.selectionStart]:null;
   e.innerHTML=(h?`<div class="raum"><span>Raumcode<b>${on.code}</b></span><button type="button" class="main" data-a="teilen">Link teilen</button></div><p>Schick den Link an deine Freunde. Sobald alle da sind, gehts los. Lass diese Seite offen: Hier läuft das Spiel.</p>`:`<div class="raum"><span>Raumcode<b>${esc(on.code)}</b></span></div><p>${on.da===false?'Verbindung weg, wir versuchen es weiter …':ich>=0?'Du bist drin! Tippe auf deine Figur, um sie zu wechseln. Sobald der Gastgeber startet, gehts los.':'Der Tisch ist voll. Du kannst zuschauen.'}</p>`)+
     l.s.map((x,i)=>x.k===''&&!h?'':`<div class="seat">${figKnopf(i,x.f,!(i===ich||h&&x.k!=='o'))}${h&&(i===0||x.k==='h')?`<input data-n="${i}" maxlength="14" value="${esc(x.n)}" aria-label="Name" autocomplete="off">`:`<span class="wer ${x.k==='o'&&!x.da||!x.k?'leer':''}">${x.k==='o'?x.n?esc(x.n)+(x.da?'':' (weg)'):'noch frei':x.k?esc(x.n):'bleibt leer'}${i===ich&&!h?' (du)':''}</span>`}${h&&i?`<select data-k="${i}" aria-label="Platz ${i+1}">${[['o','Online'],['h','Hier'],['b','Bot'],['','leer']].map(([v,n])=>`<option value="${v}" ${x.k===v?'selected':''}>${n}</option>`).join('')}</select>`:`<small>${x.k==='b'?'Bot':i===0?'Gastgeber':''}</small>`}</div>`).join('')+
-    (h?'':`<p>${['Klassisches Spiel','Spiel mit Chaos','Spiel im Föhnsturm'][l.modus]||''}${l.gen?' mit Genossenschaft':''}, ${+l.len?`${+l.len} Runden`:'bis nur noch jemand übrig ist'}.</p><button type="button" data-a="raus">Raum verlassen</button>`)+`<p class="melde" aria-live="polite">${esc(netzMsg)}</p>`;
+    (h?'':`<p>${['Klassisches Spiel','Spiel mit Chaos','Spiel im Föhnsturm'][l.modus]||''}${l.gen?' mit Genossenschaft':''}${l.schnell?', Schnellstart':''}, ${+l.len?`${+l.len} Runden`:'bis nur noch jemand übrig ist'}.</p><button type="button" data-a="raus">Raum verlassen</button>`)+`<p class="melde" aria-live="polite">${esc(netzMsg)}</p>`;
   if(fid){const x=e.querySelector(`[data-n="${fid[0]}"]`);x?.focus();x?.setSelectionRange(fid[1],fid[1])}}
 const raumLink=()=>{const m=/^#([A-Za-z0-9]{5})$/.exec(location.hash||'');return m?NET.sauber(m[1]):''};
 const melde=t=>{netzMsg=t;const e=document.querySelector('#netz .melde');if(e)e.textContent=t};
@@ -634,7 +645,7 @@ $('netz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.
   if(b.dataset.f!=null){const i=+b.dataset.f,l=on.rolle==='host'?on.lob:on.lob.s;waehle(i,l[i].f,l.filter(x=>x.k).map(x=>x.f),m=>{if(!on)return;if(on.rolle==='gast')return NET.send({k:'figur',f:m});if(on.lob.some((x,j)=>j!==i&&x.k&&x.f===m))return;const leer=on.lob.find((x,j)=>j!==i&&x.f===m);if(leer)leer.f=on.lob[i].f;on.lob[i].f=m;maleLobby();lobbyAn()})}};
 $('netz').oninput=e=>{if(e.target.dataset.n!=null&&on?.rolle==='host'){on.lob[+e.target.dataset.n].n=e.target.value;lobbyAn()}};
 $('netz').onchange=e=>{if(e.target.dataset.k==null||on?.rolle!=='host')return;const i=+e.target.dataset.k,x=on.lob[i];x.k=e.target.value;x.t=null;x.n=x.k==='b'||x.k==='h'?SEATS[i].n:'';maleLobby();lobbyAn();tischinfo()};
-$('setup').onchange=e=>{artinfo();tischinfo();if(on?.rolle==='host'&&on.phase==='lobby'&&(e.target.name==='mode'||['len','gen'].includes(e.target.id)))lobbyAn()};
+$('setup').onchange=e=>{artinfo();tischinfo();if(on?.rolle==='host'&&on.phase==='lobby'&&(e.target.name==='mode'||['len','gen','schnell'].includes(e.target.id)))lobbyAn()};
 if($('wo'))$('wo').onclick=e=>{const w=e.target.closest('[data-w]')?.dataset.w;if(!w)return;if(w==='hier'){if(on)verlassen();else menu()}else if(!on){netzMsg='';menu('frei')}};
 
 // ---------- Gast: spielt ab, was der Gastgeber schickt ----------

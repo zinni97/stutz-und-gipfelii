@@ -53,8 +53,8 @@ const TILES = [
   {n:'Jungfraujoch', g:'hoch', p:800, r:[80,340,1020,2380,3050,3770], f:'3454 Meter, null Sauerstoff, ein Souvenirladen.'}
 ];
 const OUT = 36, FORK = 9, JOIN = 28, WASH = 15, LVL = ['Grundstück','Hütte','Chalet','Gasthof','Berghotel','Grandhotel'];
-// start: Startgeld, head: Zuschlag je späterem Platz, pay: Zahltag, line: Miete nach Anzahl Linien, werk: Würfelsumme mal Faktor, full: bauen erst mit ganzer Region, even: gleichmässig bauen
-const ECO = {start:3800, head:60, pay:500, wash:120, toll:120, line:[0,60,130,260,500], werk:[0,10,24], full:1, even:1};
+// start: Startgeld, für alle gleich, pay: Zahltag, line: Miete nach Anzahl Linien, werk: Würfelsumme mal Faktor, full: bauen erst mit ganzer Region, even: gleichmässig bauen
+const ECO = {start:3800, pay:500, wash:120, toll:120, line:[0,60,130,260,500], werk:[0,10,24], full:1, even:1};
 
 const FIGS = [
   {m:'gipfeli',n:'Gipfeli'},{m:'fondue',n:'Caquelon'},{m:'hund',n:'Bernhardiner'},{m:'horn',n:'Alphorn'},{m:'cervelat',n:'Cervelat'},{m:'glocke',n:'Kuhglocke'},
