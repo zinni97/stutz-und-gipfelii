@@ -45,6 +45,12 @@ function modelle(h, T, anim) {
   };
   const cow=g=>{const w='#fbf7ee',b='#6b3e23';box(1,.55,.5,w,0,.38,0,g);box(.34,.3,.53,b,-.18,.6,0,g);box(.3,.36,.54,b,.33,.4,0,g);for(const x of[-.38,.38])for(const z of[-.16,.16])box(.13,.4,.13,w,x,0,z,g);box(.36,.36,.36,b,.66,.72,0,g);box(.2,.2,.38,'#f2b8a8',.86,.72,0,g);
     for(const z of[-.2,.2]){cone(.05,.22,6,'#efe3c4',.62,1.05,z,g);box(.1,.08,.18,b,.55,.95,z*1.5,g);ball(.035,'#231314',.84,.97,z*.7,g)}cyl(.08,.15,.2,10,'#e8c34a',.55,.32,0,g);box(.06,.4,.06,w,-.54,.5,0,g);box(.2,.12,.24,'#f2b8a8',-.2,.3,0,g)};
+  // Der Böögg: Schneemann aus Watte auf dem Scheiterhaufen, mit Hut, Pfeife und Besen
+  const boeoegg=g=>{const w='#fbfdff',s='#1d1a1f';for(let i=0;i<9;i++){const a=i*.698,q=cyl(.06,.07,.62,6,i%2?'#8a5a34':'#6e4526',0,0,0,g);q.position.set(Math.cos(a)*.34,.2,Math.sin(a)*.34);q.rotation.set(Math.sin(a)*.75,0,-Math.cos(a)*.75)}
+    ball(.43,w,0,.72,0,g);ball(.31,w,0,1.3,0,g);for(const y of[.62,.8,.96])ball(.045,s,0,y,.4-Math.abs(y-.76)*.35,g);for(const x of[-.11,.11])ball(.042,s,x,1.38,.27,g);
+    const k=cone(.06,.3,8,'#ef7d1a',0,0,0,g);k.rotation.x=Math.PI/2;k.position.set(0,1.29,.42);const p=cyl(.02,.02,.24,6,'#5b3a22',0,0,0,g);p.rotation.x=1.3;p.position.set(.12,1.16,.36);cyl(.055,.045,.1,8,'#5b3a22',.12,1.17,.47,g);
+    cyl(.33,.33,.045,18,s,0,1.54,0,g);cyl(.21,.23,.36,18,s,0,1.57,0,g);cyl(.236,.236,.07,18,'#d8232a',0,1.6,0,g);const l=cyl(.018,.018,.22,5,'#c9a35a',0,1.92,0,g);l.rotation.z=-.4;
+    const b=cyl(.03,.03,1.35,6,'#8a5a34',0,0,0,g);b.position.set(.52,.85,.08);b.rotation.z=-.16;const r=cone(.15,.36,8,'#c99a4b',0,0,0,g);r.position.set(.64,1.58,.08);r.rotation.z=-.16+Math.PI;for(const x of[-1,1]){const a=cyl(.055,.055,.42,8,w,0,0,0,g);a.position.set(x*.42,.92,.06);a.rotation.z=x*-1.15}};
   const figs={
     gipfeli(g){for(let i=-5;i<6;i++){const a=i*.25,r=.25*(1-Math.abs(i)/7.5),s=ball(r,i%2?'#d08429':'#eaa94c',Math.sin(a)*.6,.38,Math.cos(a)*.6-.4,g);s.scale.set(.75,1.15,1.15);s.rotation.y=a}},
     fondue(g){cyl(.48,.36,.42,20,'#c22a2a',0,.22,0,g);cyl(.43,.43,.05,20,'#ffd257',0,.62,0,g);cyl(.3,.36,.22,12,'#3b3b3b',0,0,0,g);const q=box(.5,.1,.12,'#c22a2a',.62,.45,0,g);q.rotation.z=.25;const f=cyl(.025,.025,.95,6,'#8f999e',.2,.6,0,g);f.rotation.z=-.5;box(.18,.18,.18,'#e3b26b',-.02,.6,0,g)},
@@ -68,7 +74,7 @@ function modelle(h, T, anim) {
     if(l===4){box(1.4,.34,.62,'#d9d2c2',0,0,0,g);box(1.4,.66,.62,'#a5683a',0,.34,0,g);roof(1.75,.6,.92,'#4d3526',0,1,0,g);for(const y of[.38,.7])box(1.3,.05,.12,'#e34b6b',0,y,.36,g);for(const x of[-.48,-.16,.16,.48])for(const y of[.45,.76])win(g,x,y,.32,.13,.15);cyl(.09,.09,.45,8,'#b9ad99',.45,1.25,-.1,g);box(.3,.3,.04,'#e9c98f',0,0,.32,g)}
     if(l===5){box(1.5,1,.6,'#fff6dc',0,0,0,g);h.mansard(1.62,.32,.72,'#3f5a78',0,1,0,g);box(.44,1.5,.56,'#fff6dc',-.62,0,.04,g);cone(.42,.55,4,'#3f5a78',-.62,1.5,.04,g).rotation.y=.785;for(let i=0;i<4;i++)for(const y of[.2,.58])win(g,-.22+i*.27,y,.31,.13,.2);box(.5,.12,.2,'#d8232a',.2,0,.36,g)}return g};
   const flag=(p,c)=>{cyl(.035,.035,1.25,6,'#ffffff',1.28,0,-1,p);const f=box(.62,.4,.05,c,.95,.83,-1,p);f.castShadow=false;ball(.06,'#e8c34a',1.28,1.27,-1,p)};
-  return {marks,cow,piece,house,flag};
+  return {marks,cow,boeoegg,piece,house,flag};
 }
 
 // Matterhorn als grobes Facettennetz, von Zermatt aus gesehen (für die kantigen Stile).

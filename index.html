@@ -18,7 +18,7 @@
 <canvas id="c" aria-label="Spielbrett: Mini-Schweiz in 3D"></canvas>
 <header>
   <h1>Stutz &amp; Gipfeli</h1>
-  <p id="round">Vorschau</p>
+  <p id="round" role="button" tabindex="0" title="Was gilt gerade?">Vorschau</p>
 </header>
 <section id="players" aria-label="Spielerinnen und Spieler"></section>
 <aside id="log" aria-label="Dorfklatsch"><h2>Dorfklatsch</h2><ol></ol></aside>
@@ -52,6 +52,7 @@
     <label><input type="radio" name="mode" id="m3" value="2" aria-describedby="artinfo"><span>Föhnsturm</span></label>
     <p id="artinfo"></p>
   </fieldset>
+  <label class="gen"><input type="checkbox" id="gen"><span><b>Genossenschaft</b> Einkommenssteuer für alle, Rückvergütung für alle. Passt zu jeder Spielart.</span></label>
   <label class="len" for="len"><b>Spieldauer</b><select id="len"><option value="40">Kurz, 40 Runden</option><option value="80" selected>Normal, 80 Runden</option><option value="0">Bis nur noch jemand übrig ist</option></select></label>
   <div class="amtisch"><span id="tischinfo"></span><button type="button" id="tischauf">Einstellungen</button></div>
   <div class="row"><button class="main" id="go">Los gahts!</button><button type="button" id="resume" hidden>Weiterspielen</button></div>

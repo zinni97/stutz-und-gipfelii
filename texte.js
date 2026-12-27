@@ -98,7 +98,7 @@ const WILDE_POST = [
   ['In Ihrem Schutzraum stand noch eine Kiste. Inhalt: Militärbiskuits und Bargeld.',{m:250,kiste:1}]
 ];
 
-// Wirkung von Gesetzen und Ereignissen: miete:[Faktor, …Gruppen (leer = alle)], bau:Faktor, lohn:Zuschlag, vignette:0, t30:1
+// Wirkung von Gesetzen, Ereignissen, Neujahrsgesetzen und Sommern: miete:[Faktor, …Gruppen (leer = alle)], stufe:[von, bis, Faktor] nach Ausbau, orte:['wasser'|'berge', Faktor], region:Faktor für die Region, in der es geknallt hat, bau:Faktor, lohn:Zuschlag, vignette:0, sperre:1 (Passstrasse zu), t30:1
 const VOTES = [
   {n:'Mietpreisbremse',d:'Alle Mieten werden halbiert.',miete:[.5]},
   {n:'Kuhglocken-Obligatorium',d:'Alpenluft wird teurer: doppelte Miete in Hochalpen und Graubünden.',miete:[2,'hoch','grau']},
@@ -133,6 +133,45 @@ const EVENTS = [
   {n:'Zügeltag',d:'Das ganze Land zieht um. Alle Figuren tauschen den Platz.',jetzt:'zuegeln'}
 ];
 
+// Neues Jahr, neues Gesetz: gilt, bis wieder alle am Zahltag vorbei sind
+const JAHRE = [
+  {n:'Gotthard gratis',d:'Der Bund schenkt allen eine Vignette. Die Passstrasse kostet nichts mehr.',vignette:0},
+  {n:'Gotthard gesperrt',d:'Steinschlag. Die Passstrasse bleibt zu, alle fahren aussen herum.',sperre:1},
+  {n:'Mietzinsdeckel in der Stadt',d:'Halbe Miete in Züri und im Herzland.',miete:[.5,'zueri','herz']},
+  {n:'Kalte Betten',d:'Zu viele leere Ferienwohnungen. Halbe Miete in Graubünden und in den Hochalpen.',miete:[.5,'grau','hoch']},
+  {n:'Einkaufstourismus',d:'Alle posten ennet der Grenze. Halbe Miete in Jura und Basel und in der Ostschweiz.',miete:[.5,'jura','ost']},
+  {n:'Starker Franken',d:'Ein Cappuccino kostet jetzt eine Anzahlung. Halbe Miete in der Romandie und im Tessin.',miete:[.5,'west','sued']},
+  {n:'Pendlerabzug',d:'Alle ziehen in die Stadt, wegen der Steuern. Doppelte Miete in Züri und im Herzland.',miete:[2,'zueri','herz']},
+  {n:'Skifahren im Lehrplan',d:'Das ganze Land hat Sportferien. Doppelte Miete in Graubünden und in den Hochalpen.',miete:[2,'grau','hoch']},
+  {n:'Landdienst für alle',d:'Heuen gibt Muskelkater. Doppelte Miete in Jura und Basel und in der Ostschweiz.',miete:[2,'jura','ost']},
+  {n:'Sprachaustausch',d:'Alle üben Französisch und Italienisch, und zwar vor Ort. Doppelte Miete in der Romandie und im Tessin.',miete:[2,'west','sued']},
+  {n:'Vier-Tage-Woche',d:'Weniger Arbeit, mehr Znüni. Der Zahltag bringt 200 Stutz mehr.',lohn:200},
+  {n:'Sparprogramm',d:'Der Bund spart, und zwar bei dir. Der Zahltag bringt 150 Stutz weniger.',lohn:-150},
+  {n:'Bauboom',d:'Der Kran ist das neue Wappentier. Ausbauen kostet ein Viertel weniger.',bau:.75},
+  {n:'Denkmalschutz',d:'Jeder Dachziegel braucht eine Bewilligung. Ausbauen kostet die Hälfte mehr.',bau:1.5},
+  {n:'Güter auf die Bahn',d:'Und die Leute gleich mit. Der öffentliche Verkehr bringt die doppelte Miete.',miete:[2,'linie']},
+  {n:'Energiewende',d:'Der Strom kostet jetzt so viel wie das Gerät. Die Werke bringen die dreifache Miete.',miete:[3,'werk']},
+  {n:'Sternesteuer',d:'Der Staat schläft mit. Berghotels und Grandhotels bringen nur zwei Drittel der Miete.',stufe:[4,5,2/3]},
+  {n:'Hüttenromantik',d:'Alle wollen es einfach und zahlen dafür. Hütten und Chalets bringen die doppelte Miete.',stufe:[1,2,2]}
+];
+// Der Böögg: Knallt es schnell, wird der Sommer gut, dauert es, wird er schlecht. {g} ist die Region, in der es geknallt hat
+const SOMMER = {
+  gut:[
+    {n:'Jahrhundertsommer',d:'Alle wollen dorthin, wo es geknallt hat. Doppelte Miete, Region: {g}.',region:2},
+    {n:'Badesommer',d:'Das ganze Land liegt am Wasser. Doppelte Miete an allen Seen und Flüssen.',orte:['wasser',2]},
+    {n:'Wandersommer',d:'Alle sind unterwegs. Die Passstrasse kostet nichts, und der Zahltag bringt 200 Stutz mehr.',vignette:0,lohn:200},
+    {n:'Bausommer',d:'Vier Wochen ohne Regen. Ausbauen kostet die Hälfte.',bau:.5},
+    {n:'Festivalsommer',d:'Zelte auf jeder Wiese. Unbebaute Orte und Hütten bringen die dreifache Miete.',stufe:[0,1,3]}
+  ],
+  schlecht:[
+    {n:'Regensommer',d:'Alle bleiben daheim. Halbe Miete im ganzen Land.',miete:[.5]},
+    {n:'Schnee im Juli',d:'In den Bergen sind die Pässe und die Hotels zu. Dort gibt es keine Miete.',orte:['berge',0]},
+    {n:'Stausommer',d:'Die Passstrasse ist zu, und überall sonst zählt nur der höhere Würfel.',sperre:1,t30:1},
+    {n:'Mückensommer',d:'In den grossen Häusern juckt es am meisten. Ab Gasthof gibt es nur die halbe Miete.',stufe:[3,5,.5]},
+    {n:'Grauer Sommer',d:'Wo es geknallt hat, riecht es noch lange. Keine Miete, Region: {g}.',region:0}
+  ]
+};
+
 // Sprüche. {p} Figur am Zug, {w} Gegenüber, {t} Ort, {x} Betrag.
 // Eine Tilde am Anfang heisst: Der Satz erfindet eine Reaktion oder ein Zitat. Sitzen echte Leute am gleichen Tisch, bleibt er weg (Einstellung «Erfundene Reaktionen»)
 const SPRUCH = {
@@ -141,6 +180,12 @@ const SPRUCH = {
   teuer:['Autsch: <b>{x} Stutz</b> von {p} an {w} für {t}. Das Frühstück kostet extra.','{t} hat fünf Sterne, jeder steht auf der Rechnung. <b>{x} Stutz</b> von {p} an {w}.','Hochsaison in {t}: {p} zahlt {w} <b>{x} Stutz</b>. Die Aussicht war im Nebel.','~<b>{x} Stutz</b>! {p} muss sich setzen. Der Stuhl von {w} kostet extra.','{w} druckt die Rechnung in A3. {p} zahlt <b>{x} Stutz</b> für {t}.','~{p} liest die Rechnung aus {t} zweimal. Es bleibt bei <b>{x} Stutz</b> an {w}.','~In {t} hört man bis ins Tal, wie {p} <b>{x} Stutz</b> an {w} zahlt.','~{w} bestellt schon Champagner. {p} zahlt <b>{x} Stutz</b> für eine Nacht in {t}.'],
   nullmiete:['Heute kostet {t} nichts. Zwischen {p} und {w} wechselt kein Rappen den Besitz.','Miete in {t}: null Stutz. {p} kommt davon, {w} geht leer aus.','~Heute gratis: {p} zahlt {w} nichts für {t}. Beide sind verwirrt.','~{w} würde gern kassieren, darf aber nicht. {p} winkt aus {t}.'],
   daheim:['{p} ist daheim in {t}. Finken an, Füsse hoch.','{p} schaut in {t} nach dem Rechten. Alles recht.','{p} giesst in {t} die Geranien.','~Eigener Boden! {p} läuft in {t} extra langsam.','{p} kontrolliert in {t} den Briefkasten. Nur Werbung, trotz Kleber.','~{p} grüsst in {t} sich selbst im Spiegel. Grüezi.'],
+  neujahr:['Prosit Neujahr! Alle sind am Zahltag vorbei, und mit dem Jahr beginnt ein neues Gesetz.','Neues Jahr, neues Gesetz. Beim Bleigiessen kam ein Klumpen heraus.','Prosit Neujahr! Die Ansprache dauerte drei Minuten, das neue Gesetz gilt etwas länger.','Alle Agenden sind verteilt, alle Vorsätze schon gebrochen. Neu ist nur das Gesetz.','Prosit Neujahr! Um Mitternacht läuteten die Glocken, um acht Uhr der Weibel mit dem neuen Gesetz.'],
+  boeda:['Der Böögg ist da! Er steht in {t}, und die Lunte brennt schon.','In {t} steht plötzlich ein Schneemann voller Knallkörper. Der Böögg ist da, und die Lunte brennt.','Sechseläuten! Diesmal steht der Böögg in {t}. Bitte Abstand halten, die Lunte brennt.','Der Böögg ist aus Züri ausgezogen, es war zu teuer. Er steht jetzt in {t} und raucht.'],
+  boeknall:['Päng! In {t} fliegt dem Böögg der Kopf weg.','Der Kopf ist ab! In {t} regnet es Watte.','Es knallt in {t}, dass in Bern die Akten wackeln.','Bumm! Der Hut des Bööggs landet zwei Kantone weiter.'],
+  boelunte:['{p} hält ein Zündholz an die Lunte.','{p} kann es nicht erwarten und zündelt.','{p} hilft mit dem Raclette-Brenner nach.'],
+  boeweg:['{p} schiebt den Böögg auf einer Sackkarre nach {t}.','{p} nimmt den Böögg bis {t} mit. Er raucht im Nichtraucherabteil.','{p} hat dem Böögg den Weg nach {t} gezeigt. Ganz unauffällig.'],
+  abrechnung:['Steuererklärung! Alle legen ihre Belege auf den Tisch, auch die von 2009.','Die Genossenschaft rechnet ab. Der Taschenrechner glüht.','Steuererklärung! Der Kugelschreiber gehört der Genossenschaft und ist angebunden.','Generalversammlung mit Gratis-Schüblig. Danach wird abgerechnet.'],
   waschmiete:['{w} sitzt in der Waschküche. Die Miete aus {t} kommt trotzdem an: <b>{x} Stutz</b> von {p}.','{w} faltet Leintücher, der Einzahlungsschein kommt per Post: {p} zahlt für {t} <b>{x} Stutz</b>.','In {t} nimmt die Nachbarin das Geld entgegen, <b>{x} Stutz</b> von {p}. {w} wäscht noch.'],
   knapp:['{t} kostet {x} Stutz. So viel hat {p} gerade nicht.','{p} bestaunt {t}. Kostet {x}, Portemonnaie sagt nein.','~{p} zählt nach, einmal, zweimal. Für {t} fehlt es trotzdem.','{t} für {x} Stutz? {p} hat noch einen Gutschein fürs Hallenbad.','~{p} drückt sich an der Scheibe von {t} die Nase platt.'],
   jam:['{p} steht im Gotthard-Stau und setzt einmal aus. Wer hat das Sandwich?','14 Kilometer Stau. {p} kennt jetzt alle Nachbarautos beim Namen.','{p} steht am Gotthard. Im Radio sagen sie, man solle den San Bernardino nehmen. Da stehen alle anderen.','~«Simmer scho da?» Nein. {p} setzt am Gotthard einmal aus.','{p} parkiert auf der Autobahn. So heisst das am Gotthard.'],
@@ -241,6 +286,7 @@ const WITZE = {
   ballon:['Der Pilot weiss, wo er startet. Mehr ist nicht planbar.','Von oben sieht alles ordentlich aus. Das ist es auch.'],
   gletscher:['23 Kilometer Eis. Kirsch und Sirup bitte selber mitbringen.','Er bewegt sich 180 Meter im Jahr. Schneller als die Baubewilligung.'],
   seilbahn:['Maximal 8 Personen oder 1 Berta.','Die Gondel schaukelt nur, wenn man es ihr sagt.'],
+  boeoegg:['Der Böögg raucht. Er weiss, dass es ungesund ist.','«Ich habe ein kurzes Leben und einen langen Hut.»','Bitte nicht umarmen. Er ist gefüllt mit Watte, Holzwolle und hundert Knallkörpern.'],
   berta:['Muh! (Berta möchte bitte nicht gemolken werden, sie hat Feierabend.)','Berta kaut. Berta schaut. Berta urteilt.','Muh. (Das war Berndeutsch.)'],
   uhr:['Pünktlichkeit ist, wenn man zehn Minuten zu früh gestresst ist.','Diese Uhr geht vor. Aus Höflichkeit.'],
   turm:['Der grösste Turm des Landes. Bis der nächste daneben steht.','In Basel sagt man: «Er isch halt do.»'],
@@ -260,8 +306,8 @@ const STREICHE = {
   gutschein:{n:'Übernachtungsgutschein',d:'Deine nächste Miete ist gratis.',s:['{p} hat einen Gutschein vom Götti. Die nächste Miete ist gratis.','{p} zieht einen Gutschein aus dem Portemonnaie. Gültig bis 1998, aber wer schaut schon.']},
   espresso:{n:'Doppelter Espresso',d:'Nach diesem Zug kommst du gleich nochmals dran.',s:['{p} trinkt einen doppelten Espresso und ist nachher gleich nochmals dran.','{p} hat drei Ristretti intus. Ein Zug reicht heute nicht.']}
 };
-// Stufen: ev/vote/nach = alle wie viele Runden Ereignis, Abstimmung, neuer Streich; hand = Streiche zum Start; max = Handgrenze; dauer eines Ereignisses; wild = Anteil wilder Karten; karten = Faktor für alle Beträge auf Karten
-const CHAOS = [null,{ev:2,vote:4,nach:5,hand:1,max:3,dauer:2,wild:.2,karten:1},{ev:1,vote:3,nach:2,hand:3,max:5,dauer:1,wild:.65,karten:2}];
+// Stufen: ev/vote/nach = alle wie viele Runden Ereignis, Abstimmung, neuer Streich; hand = Streiche zum Start; max = Handgrenze; dauer eines Ereignisses; wild = Anteil wilder Karten; karten = Faktor für alle Beträge auf Karten; boeoegg = Chance pro Runde, dass der Böögg kommt, mal Anzahl ruhiger Runden
+const CHAOS = [null,{ev:2,vote:4,nach:5,hand:1,max:3,dauer:2,wild:.2,karten:1,boeoegg:.035},{ev:2,vote:4,nach:2,hand:3,max:5,dauer:2,wild:.65,karten:2,boeoegg:.1}];
 const SATT = '«Dreimal nein heisst nein. Komm nächste Runde wieder.»';
 
 // Zustand eines Ortes: m = Faktor auf die Miete, s = Spruch, wenn deswegen nichts zu zahlen ist

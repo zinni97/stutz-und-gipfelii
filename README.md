@@ -28,7 +28,17 @@ Tapping a player shows everything they own on the map.
 
 **Klassisch** has no surprises beyond the cards. **Chaos** adds Berta the cow, votes, events, pranks and a few wild cards.
 In **Föhnsturm** most cards are wild (floods, avalanches, earthquakes, land registry mix-ups) and all amounts on cards count double.
-Mishaps only ever come from a drawn card. The place they hit is drawn by lot, with the same chance for every possible place.
+The place a disaster hits is drawn by lot, with the same chance for every possible place.
+
+Chaos and Föhnsturm also have:
+
+- **New Year:** once everyone has passed Zahltag, a new law applies until everyone has passed it again.
+- **The Böögg:** a snowman with a burning fuse turns up somewhere. If he blows up quickly, the summer is good; if it takes longer
+  than a round, it is bad. Whoever lands on him may light the fuse or push him along.
+
+**Genossenschaft** can be switched on for any level: every five rounds everyone pays income tax, and the pot is shared out equally.
+
+Tapping the line under the title shows everything that currently applies.
 
 ## Hosting
 

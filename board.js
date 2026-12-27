@@ -86,8 +86,8 @@ function build(n){const s=built[n]={anim:[],bills:[],root:new T.Group(),...{}};c
   state.forEach((_,i)=>apply(s,i));return s}
 function apply(s,i){const g=s.plates[i],a=state[i],dc=g.userData.deco;g.userData.side.color.set(a.c||s.rimColor);dc.traverse(o=>{const b=s.bills.indexOf(o);if(b>=0)s.bills.splice(b,1)});dc.clear();if(a.c)s.flag(dc,a.c);if(a.l)s.house(dc,a.l)}
 function setTile(i,c,l){state[i]={c:c||null,l:l||0};for(const n in built)apply(built[n],i)}
-function setStyle(n){name=n;snap2=5;st=built[n]||build(n);if(!st.root.parent)S.add(st.root);for(const m in built)built[m].root.visible=m===n;S.background=st.bg;S.environment=st.env||null;R.toneMapping=st.tone||T.NoToneMapping;R.toneMappingExposure=st.exposure||1;pieces.forEach(p=>p&&dress(p));dress(berta);if(hell)leuchte(hell,hellc);dice.forEach(q=>q.material.forEach(m=>m.color.set(st.die||'#ffffff')))}
-function dress(g){g.userData.sets??={};for(const m in g.userData.sets)g.userData.sets[m].visible=m===name;if(!g.userData.sets[name]){const x=new T.Group(),nb=st.bills.length;g.userData.k==null?st.cow(x):st.piece(x,g.userData.k,g.userData.c);g.userData.sets[name]=x;g.userData.bills=(g.userData.bills||[]).concat(st.bills.slice(nb));g.add(x)}}
+function setStyle(n){name=n;snap2=5;st=built[n]||build(n);if(!st.root.parent)S.add(st.root);for(const m in built)built[m].root.visible=m===n;S.background=st.bg;S.environment=st.env||null;R.toneMapping=st.tone||T.NoToneMapping;R.toneMappingExposure=st.exposure||1;pieces.forEach(p=>p&&dress(p));dress(berta);dress(boeoegg);if(hell)leuchte(hell,hellc);dice.forEach(q=>q.material.forEach(m=>m.color.set(st.die||'#ffffff')))}
+function dress(g){g.userData.sets??={};for(const m in g.userData.sets)g.userData.sets[m].visible=m===name;if(!g.userData.sets[name]){const x=new T.Group(),nb=st.bills.length;g.userData.k==null?st[g.userData.wer||'cow'](x):st.piece(x,g.userData.k,g.userData.c);g.userData.sets[name]=x;g.userData.bills=(g.userData.bills||[]).concat(st.bills.slice(nb));g.add(x)}}
 
 // ---------- Figuren ----------
 const pieces=[],slot=s=>V([-.92,.92,-.92,.92][s],.31,[.17,.17,.92,.92][s]);
@@ -96,6 +96,12 @@ function place(s,i){pieces[s].position.copy(pos[i]).add(slot(s))}
 function clearPieces(){pieces.forEach(p=>{if(!p)return;S.remove(p);for(const n in built)built[n].bills=built[n].bills.filter(b=>!p.userData.bills?.includes(b))});pieces.length=0}
 const berta=new T.Group();berta.userData.joke='berta';berta.position.copy(meadow);S.add(berta);
 function setCow(i){const to=i==null?meadow:pos[i].clone().add(V(0,.28,.3));return tween(900,(t,f)=>{berta.position.lerpVectors(f,to,t);berta.position.y+=Math.sin(t*Math.PI)*2.5},berta.position.clone())}
+// Der Böögg fällt vom Himmel, raucht, wird herumgeschoben und knallt. Bei null ist er weg
+const boeoegg=new T.Group();boeoegg.userData.joke=boeoegg.userData.wer='boeoegg';boeoegg.visible=false;S.add(boeoegg);
+const funke=new T.Mesh(new T.IcosahedronGeometry(.1,0),new T.MeshBasicMaterial({color:'#ffb020',toneMapped:false}));funke.position.set(.06,2.16,0);boeoegg.add(funke);
+const rauch=[...Array(7)].map(()=>{const m=new T.Mesh(new T.IcosahedronGeometry(.16,1),new T.MeshBasicMaterial({color:'#8d8a90',transparent:true,opacity:.5,depthWrite:false}));boeoegg.add(m);return m});
+const stelle=i=>pos[i].clone().add(V(1.12,.24,-1.02));
+function setBoeoegg(i){if(i==null){boeoegg.visible=false;return Promise.resolve()}const neu=!boeoegg.visible,to=stelle(i);boeoegg.visible=true;boeoegg.scale.setScalar(1.12);return tween(neu?800:900,(t,f)=>{if(neu)boeoegg.position.copy(to).setY(to.y+14*(1-t*t));else{boeoegg.position.lerpVectors(f,to,t);boeoegg.position.y+=Math.sin(t*Math.PI)*2}},boeoegg.position.clone())}
 
 // Porträt einer Figur im aktuellen Kunststil, als kleines Bild für die Auswahl
 const bilder={};
@@ -155,6 +161,7 @@ const LAGE={
 };
 function zustand(i,a){const alt=lagen[i];if((alt?.userData.a||null)===(a||null))return;if(alt){lagen[i]=null;tween(500,t=>alt.scale.set(TS,TS*(1-t)+.001,TS)).then(()=>{S.remove(alt);alt.traverse(o=>o.isMesh&&o.material.dispose())})}
   if(!a)return;const g=lagen[i]=new T.Group();g.userData.a=a;g.userData.tile=i;LAGE[a](g);g.position.set(pos[i].x,.03,pos[i].z);S.add(g);tween(900,t=>{const e=1-(1-t)**3;g.scale.set(TS,TS*e+.001,TS)})}
+schau.push(t=>{if(!boeoegg.visible)return;const papier=name==='papier';funke.visible=!papier;funke.scale.setScalar(1+.6*Math.abs(Math.sin(t*17)));funke.material.color.set(Math.sin(t*23)>0?'#ffd84a':'#ff6a1a');boeoegg.rotation.z=papier?0:Math.sin(t*3.1)*.045;rauch.forEach((m,i)=>{const u=(t*.42+i/7)%1;m.position.set(.08+u*.55+Math.sin(t+i)*.05,2.2+u*1.7,0);m.scale.setScalar(.5+u*1.9);m.material.opacity=.5*(1-u)})});
 schau.push(t=>lagen.forEach(g=>g?.userData.lebt?.(t)));
 
 // ---------- Effekte: Staub, Konfetti, Lawine, Föhnböe, Erdbeben ----------
@@ -170,6 +177,9 @@ const KONFETTI=['#e0332c','#ffd21f','#2f8be0','#18a077','#ef6aa0','#ffffff'],mue
 const pause=ms=>tween(ms,()=>{});
 const EFFEKT={
   async riss(i){if(calm)return;await pause(350);const b=tween(1000,t=>{beben=.55*Math.sin(t*Math.PI)});await wackeln([i],850,1.5);const q=st.plates[i].userData.deco;tween(260,t=>{q.scale.y=1-.8*t*t;q.rotation.z=.25*t*(1-t)}).then(()=>tween(200,()=>{})).then(()=>{q.scale.y=1;q.rotation.z=0});wolke(beim(i,.9),{n:22,v:3.4,h:4.6,g:11,r:.17,ms:1000,c:['#a8432f','#7a5138','#e9dcc3']});wolke(beim(i),{n:42,v:1.9,h:2.2,r:.36,c:['#d8cdbb','#bfb09a','#efe7d8','#a59681']});await pause(300);b.then(()=>{beben=0})},
+  async knall(i){if(calm){boeoegg.visible=false;return}const p=stelle(i);await tween(700,t=>{boeoegg.scale.setScalar(1.12*(1+.22*t*Math.abs(Math.sin(t*26))))});
+    tween(900,t=>{beben=.8*(1-t)}).then(()=>{beben=0});boeoegg.visible=false;const hut=new T.Mesh(new T.CylinderGeometry(.3,.32,.5,14),glatt('#1d1a1f'));flug(hut,p.clone().setY(1.8),V(p.x+(p.x>0?-7:7),.4,p.z+3),8,1700);
+    wolke(p.clone().setY(1.2),{n:80,v:7,h:7,g:8,r:.34,ms:1500,c:['#ffffff','#f4f7fb','#ffd84a','#ff8a1f','#e0332c']});wolke(p.clone().setY(.8),{n:50,v:3,h:3.4,g:1.5,r:.62,ms:1700,c:['#6a666e','#8d8a90','#c9c6cc']});wolke(p.clone().setY(1.6),{n:60,v:5.5,h:9,g:9,r:.24,ms:1900,flach:true,c:KONFETTI});await pause(1000)},
   async bau(i){wolke(beim(i,.4),{n:22,v:1.8,h:1.4,r:.26,ms:800,c:['#efe7d8','#d8cdbb']});await pause(180)},
   async flut(l){for(const i of l)wolke(ueber(i,.3),{n:34,v:2.6,h:5,g:9,r:.15,ms:1150,c:['#bfe6fb','#5fb4e6','#ffffff']});await pause(950)},
   async lawine(i){if(calm)return;const b=ueber(i,.7),k=[];tween(1500,t=>{beben=.4*Math.sin(t*Math.PI)}).then(()=>{beben=0});for(let j=0;j<16;j++){const m=new T.Mesh(ball,glatt('#f7fbff',{roughness:.9}));m.scale.setScalar(.22+Math.random()*.5);m.castShadow=true;k.push(flug(m,V(b.x-3+Math.random()*4,6+Math.random()*2,b.z-8-Math.random()*3),V(b.x+(Math.random()-.5)*2,.5,b.z+(Math.random()-.5)*1.6),1.2,650,j*38))}
@@ -217,9 +227,9 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
 function pan(dx,dy){const f=cur.dist*.6/H;if(C.follow&&!hell)return;C.tx=lim(C.tx-dx*f,-30,30);C.tz=lim(C.tz-dy*f,-20,20)}
 const ray=new T.Raycaster();
 function up(e){if(ptr.delete(e.pointerId)&&e.type==='pointerup'&&moved<8&&!ptr.size&&st){const[x,y]=ort(e);ray.setFromCamera(new T.Vector2(x/W*2-1,1-y/H*2),cam);
-  for(const h of ray.intersectObjects([st.root,berta,...pieces.filter(Boolean)],true)){let o=h.object;while(o&&o.userData.tile==null&&!o.userData.joke)o=o.parent;if(o){onPick(o.userData);break}if(h.object.userData.ground)break}}pinch=0}
+  for(const h of ray.intersectObjects([st.root,berta,...(boeoegg.visible?[boeoegg]:[]),...pieces.filter(Boolean)],true)){let o=h.object;while(o&&o.userData.tile==null&&!o.userData.joke)o=o.parent;if(o){onPick(o.userData);break}if(h.object.userData.ground)break}}pinch=0}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0012))},{passive:false});
 requestAnimationFrame(frame);
-return Object.assign(api,{C,zoom,setInset,setTile,setStyle,addPiece,clearPieces,place,hop,fly,roll,hideDice,setCow,calm,portrait,zustand,effekt,leuchte,pick:f=>onPick=f,pos,info:R.info,style:()=>name});
+return Object.assign(api,{C,zoom,setInset,setTile,setStyle,addPiece,clearPieces,place,hop,fly,roll,hideDice,setCow,setBoeoegg,calm,portrait,zustand,effekt,leuchte,pick:f=>onPick=f,pos,info:R.info,style:()=>name});
 })();
