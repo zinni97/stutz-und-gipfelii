@@ -23,7 +23,7 @@ button.main{background:var(--main);color:var(--mainink)}button.main:hover{backgr
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid #1457a8;outline-offset:2px}
 #players{position:fixed;left:24px;top:104px;width:216px;display:grid;gap:6px}
-.pl{display:grid;grid-template-columns:42px 1fr auto;gap:0 10px;align-items:center;background:var(--card);border-radius:min(var(--r),12px);padding:7px 12px 7px 8px;text-align:left;min-height:0;font-weight:400}
+.pl{position:relative;display:grid;grid-template-columns:42px 1fr auto;gap:0 10px;align-items:center;background:var(--card);border-radius:min(var(--r),12px);padding:7px 12px 7px 8px;text-align:left;min-height:0;font-weight:400}
 .kopf{grid-row:1/3;width:42px;height:42px;border-radius:min(var(--r),10px);background-size:cover;background-position:center;background-blend-mode:normal}
 .pl b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
@@ -31,18 +31,31 @@ button:disabled{opacity:.45;cursor:default}
 .pl small{grid-column:2/4;font-size:13px;color:var(--soft)}
 .pl.on{background:var(--main);color:var(--mainink)}.pl.on small{color:inherit;opacity:.85}
 .pl.out{opacity:.55}
+/* Geldänderung an der Karte, Beträge auf dem Brett */
+.pl q{position:absolute;top:-14px;right:-12px;padding:1px 9px;border-radius:99px;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;quotes:none;color:#fff;animation:chip 4s forwards;z-index:1}.pl q::before,.pl q::after{content:none}
+.plus{background:#157a52}.minus{background:#b3261e}@keyframes chip{0%{transform:scale(.4);opacity:0}5%{transform:scale(1.12);opacity:1}9%,85%{transform:scale(1);opacity:1}to{opacity:0}}
+.marke{position:fixed;left:0;top:0;padding:3px 12px;border-radius:99px;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff;box-shadow:0 0 0 2px #fff,0 4px 12px #0006;pointer-events:none}.marke:not(.plus,.minus){background:#14272e;font-size:16px}
+/* Sprechblasen neben den Karten der Figuren */
+.blase{position:fixed;left:254px;max-width:300px;padding:9px 13px;border-radius:min(var(--r),14px);background:var(--card);color:var(--ink);font-size:15px;line-height:1.35;box-shadow:0 5px 16px var(--shade);cursor:pointer;animation:auf .16s ease-out}.blase small{display:block;font-size:13px;color:var(--soft)}.blase b{font-weight:800}
+.blase::before{content:"";position:absolute;left:-6px;top:20px;width:14px;height:14px;background:inherit;transform:rotate(45deg)}@keyframes auf{from{opacity:0;transform:translateX(-8px)}}
+body.setup :is(#blasen,#marken){display:none}
 #log{position:fixed;right:12px;top:10px;width:262px;color:var(--on);padding:8px 12px 4px}
 #log,body>header{background:color-mix(in srgb,var(--bg) 82%,transparent);border-radius:min(var(--r),12px)}
 body.setup>header{background:none}
 #log h2{font-size:17px}
-#log ol{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.35}
-#log li{padding:5px 0;border-top:1px solid color-mix(in srgb,var(--on) 25%,transparent)}
+#log ol{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.35;max-height:min(44vh,400px);overflow:auto;padding-left:2px}
+#log li{display:flex;gap:8px;padding:5px 0;border-top:1px solid color-mix(in srgb,var(--on) 25%,transparent)}
+:is(#log li,#besitz ol li)>i{width:9px;height:9px;margin-top:5px;border-radius:50%;flex:none;box-shadow:0 0 0 1.5px #ffffffa0}:is(#log,#besitz) li.r{font-weight:800;padding-top:9px}
+#besitz ol{list-style:none;margin:0 0 12px;padding:0;font-size:15px;line-height:1.35}#besitz ol{padding-left:2px}#besitz ol li>i{width:9px;border-radius:50%}#besitz ol li{padding:6px 0;border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+#mehr{display:none;float:right;min-height:32px;margin:-2px 0 4px 10px;padding:2px 11px;font-size:14px}
+.seit{display:grid;gap:2px;margin-top:8px;padding-left:10px;border-left:3px solid var(--main);font-size:15px;line-height:1.35}.seit small{color:var(--soft)}
+#msg .wer{display:block;margin-bottom:6px}
 nav{position:fixed;right:24px;bottom:24px;display:grid;grid-template-columns:repeat(2,1fr);gap:6px;width:200px}
 nav button{padding:8px 10px}
 nav button[aria-pressed=true]{background:var(--dark);color:#fff}
 #bar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(560px,calc(100vw - 420px));background:var(--card);border-radius:var(--r);padding:16px 18px;box-shadow:0 10px 30px var(--shade)}
 #msg{font-size:17px}#msg b{font-weight:800}
-#weiter{display:none;min-height:36px;padding:4px 14px;margin-top:10px}#bar.lesen{cursor:pointer}#bar.lesen #weiter{display:block}
+#weiter{display:none;min-height:44px;padding:8px 22px;margin-top:12px;background:var(--main);color:var(--mainink)}#weiter:hover{background:var(--mainh)}#bar.lesen{cursor:pointer}#bar.lesen #weiter{display:block}
 #uhr{font-size:14px;color:var(--soft)}#uhr i{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--main);transform-origin:left;animation:uhr linear forwards}#uhr span{display:block;margin-top:8px}@keyframes uhr{to{transform:scaleX(0)}}
 #bar{overflow:hidden}
 .hand{display:grid;gap:6px;margin-top:8px;font-size:15px;line-height:1.3}.hand .zu{color:var(--soft)}.hand .zu i{display:block;font-size:14px}
@@ -74,6 +87,8 @@ nav button[aria-pressed=true]{background:var(--dark);color:#fff}
 #card{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-1.5deg);width:min(350px,calc(100vw - 40px));padding:22px;border-radius:var(--r);color:var(--ink);background:var(--card);box-shadow:0 20px 50px var(--shade)}
 #card.idea{background:#d9407a;color:#fff}
 #card.post{background:#ffcc00;color:#231314}
+#card.blatt{width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 270px);overflow:auto;top:calc(50% - 60px);transform:translate(-50%,-50%);padding:18px 22px 14px;background:#fbf6e8;color:#231f1a;cursor:pointer}
+#card.blatt h2{margin:0;text-align:center;font-size:30px;border-bottom:4px double #231f1a;padding-bottom:6px}#card .datum{display:block;text-align:center;font-size:14px;padding:5px 0;border-bottom:1px solid #231f1a}.blatt .neu{padding:11px 0 10px;border-bottom:1px solid #231f1a40}.blatt .neu small{display:block;font-size:14px;color:#8a2a1e;font-weight:700}.blatt .neu b{display:block;font-size:20px;line-height:1.2;margin:1px 0 3px}#card.blatt p{font-size:16px;line-height:1.4;margin:0}#card.blatt .vorbei,#card.blatt .fuss{font-size:14px;padding-top:9px;color:#5d5548}#card.blatt .fuss{font-style:italic}
 #card h2{font-size:26px}#card p{font-size:18px;margin:0 0 10px}#card strong{font-size:17px}
 #setup{position:fixed;left:24px;top:84px;width:372px;max-height:calc(100% - 96px);overflow:auto;background:var(--card);border-radius:var(--r);padding:20px 20px 0;box-shadow:0 14px 40px var(--shade)}
 #setup h2{font-size:23px;margin-bottom:6px}#setup p{margin:0 0 12px;font-size:15px}
@@ -119,10 +134,11 @@ body.setup #players,body.setup #log,body.setup nav{display:none}
 .stutz{display:grid;grid-template-columns:44px 1fr 44px;gap:6px}.stutz label{grid-column:1/-1;display:block;padding:4px 0 0;font-weight:700}.stutz small{font-weight:400;color:var(--soft)}.stutz button{padding:0;font-size:20px}.stutz input{text-align:center;padding:0 4px;appearance:textfield;-moz-appearance:textfield}.stutz input::-webkit-inner-spin-button{display:none}
 #handel .eff{color:var(--soft);margin:4px 0}#handel .ans{min-height:26px}#handel .ans button{min-height:36px;padding:4px 12px;margin-left:6px}
 @media(max-width:1300px){#besitz{left:auto;right:12px;bottom:auto;top:12px;max-height:calc(100dvh - 250px);z-index:2}}
-@media(max-width:1100px){#log{display:none}#deed{left:auto;right:12px;bottom:auto;top:12px;max-height:calc(100dvh - 250px);overflow:auto}}
+@media(max-width:1100px){#log{display:none}#mehr{display:block}#deed{left:auto;right:12px;bottom:auto;top:12px;max-height:calc(100dvh - 250px);overflow:auto}}
 @media(max-width:820px){
  body>header{border-radius:0;left:0;right:0;top:0;padding:10px 16px 60px;background:var(--bg)}body.setup>header{background:none}h1{font-size:26px}#round{font-size:14px;margin:0;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #players{left:12px;right:12px;top:64px;width:auto;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #blasen{position:fixed;left:12px;right:12px;top:118px;display:grid;gap:6px}.blase{position:relative;left:auto;max-width:none;padding:8px 12px;font-size:14px}.blase::before{left:calc(var(--x) - 7px);top:-6px}.blase:not(:first-child)::before{content:none}body.schaut #blasen{display:none}.pl q{top:-11px;right:-4px;font-size:13px;padding:0 7px}.marke{font-size:16px}.marke:not(.plus,.minus){font-size:14px}#besitz.hoch{max-height:54dvh}#card.blatt{top:calc(50% - 30px);max-height:calc(100dvh - 320px);padding:14px 16px 12px}#card.blatt h2{font-size:25px;padding-bottom:4px}.blatt .neu b{font-size:18px}
  .pl{padding:5px 6px;grid-template-columns:28px 1fr;gap:0 6px;font-size:14px}.kopf{width:28px;height:28px}.pl em{grid-column:2}.pl small,.pl u{display:none}
  #wahl{padding:12px}#wahl>div{gap:6px}#wahl button{font-size:13px}#wahl img{max-width:72px}
  #bar{left:12px;right:12px;bottom:68px;width:auto;transform:none;padding:12px 14px}#msg{font-size:16px}

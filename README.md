@@ -19,10 +19,13 @@ after 30 seconds, and they get their seat back by joining again with the same li
 
 With two or more people on one device, the game adjusts itself: everyone bids and votes on one shared panel, deals close with a
 handshake, pranks stay hidden until the others look away, and invented reactions (“X giggles”) appear only for bots.
-**Einstellungen** on the start screen, or **Menü** during a game, changes any of this and also offers real dice, texts that wait for a tap,
+**Einstellungen** on the start screen, or **Menü** during a game, changes any of this and also offers real dice
 and a picture that turns towards whoever is playing when the device lies flat.
 
-Tapping a player shows everything they own on the map.
+Everyday events never stop the game: they appear in a speech bubble next to the player, as amounts on the board and in the history.
+Only real news waits for a tap. **Dorfblatt**, the village paper, collects it once per round.
+
+Tapping a player shows their figure and everything they own on the map.
 
 ## Three levels
 

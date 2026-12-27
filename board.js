@@ -86,14 +86,16 @@ function build(n){const s=built[n]={anim:[],bills:[],root:new T.Group(),...{}};c
   state.forEach((_,i)=>apply(s,i));return s}
 function apply(s,i){const g=s.plates[i],a=state[i],dc=g.userData.deco;g.userData.side.color.set(a.c||s.rimColor);dc.traverse(o=>{const b=s.bills.indexOf(o);if(b>=0)s.bills.splice(b,1)});dc.clear();if(a.c)s.flag(dc,a.c);if(a.l)s.house(dc,a.l)}
 function setTile(i,c,l){state[i]={c:c||null,l:l||0};for(const n in built)apply(built[n],i)}
-function setStyle(n){name=n;snap2=5;st=built[n]||build(n);if(!st.root.parent)S.add(st.root);for(const m in built)built[m].root.visible=m===n;S.background=st.bg;S.environment=st.env||null;R.toneMapping=st.tone||T.NoToneMapping;R.toneMappingExposure=st.exposure||1;pieces.forEach(p=>p&&dress(p));dress(berta);dress(helvetia);if(hell)leuchte(hell,hellc);dice.forEach(q=>q.material.forEach(m=>m.color.set(st.die||'#ffffff')))}
+function setStyle(n){name=n;snap2=5;st=built[n]||build(n);if(!st.root.parent)S.add(st.root);for(const m in built)built[m].root.visible=m===n;S.background=st.bg;S.environment=st.env||null;R.toneMapping=st.tone||T.NoToneMapping;R.toneMappingExposure=st.exposure||1;hebe(null);pieces.forEach(p=>p&&dress(p));dress(berta);dress(helvetia);if(hell)leuchte(hell,hellc,hellf);dice.forEach(q=>q.material.forEach(m=>m.color.set(st.die||'#ffffff')))}
 function dress(g){g.userData.sets??={};for(const m in g.userData.sets)g.userData.sets[m].visible=m===name;if(!g.userData.sets[name]){const x=new T.Group(),nb=st.bills.length;g.userData.k==null?st[g.userData.wer||'cow'](x):st.piece(x,g.userData.k,g.userData.c);g.userData.sets[name]=x;g.userData.bills=(g.userData.bills||[]).concat(st.bills.slice(nb));g.add(x)}}
 
 // ---------- Figuren ----------
 const pieces=[],slot=s=>V([-.92,.92,-.92,.92][s],.31,[.17,.17,.92,.92][s]);
-function addPiece(s,i,kind,col){const g=new T.Group();g.userData.k=kind;g.userData.c=col;S.add(g);pieces[s]=g;dress(g);place(s,i)}
+// Über jeder Figur schwebt eine Stecknadel in ihrer Farbe. Sie bleibt gleich gross und ist auch hinter Bergen und Häusern zu sehen
+const nadel=c=>{const m=new T.Sprite(new T.SpriteMaterial({map:canvas(64,80,x=>{x.lineJoin='round';x.beginPath();x.arc(32,30,21,Math.PI*.84,Math.PI*.16);x.lineTo(32,74);x.closePath();x.lineWidth=11;x.strokeStyle='#ffffff';x.stroke();x.lineWidth=3;x.strokeStyle='#14181a';x.stroke();x.fillStyle=c;x.fill();x.beginPath();x.arc(32,30,8,0,7);x.fillStyle='#ffffff';x.fill()}),depthTest:false,depthWrite:false,sizeAttenuation:false,transparent:true,toneMapped:false}));m.center.set(.5,0);m.renderOrder=50;return m};
+function addPiece(s,i,kind,col){const g=new T.Group();g.userData.k=kind;g.userData.c=col;g.userData.sitz=s;S.add(g);pieces[s]=g;dress(g);g.userData.nadel=nadel(col);g.add(g.userData.nadel);place(s,i)}
 function place(s,i){pieces[s].position.copy(pos[i]).add(slot(s))}
-function clearPieces(){pieces.forEach(p=>{if(!p)return;S.remove(p);for(const n in built)built[n].bills=built[n].bills.filter(b=>!p.userData.bills?.includes(b))});pieces.length=0}
+function clearPieces(){hebe(null);pieces.forEach(p=>{if(!p)return;S.remove(p);for(const n in built)built[n].bills=built[n].bills.filter(b=>!p.userData.bills?.includes(b))});pieces.length=0}
 const berta=new T.Group();berta.userData.joke='berta';berta.position.copy(meadow);S.add(berta);
 function setCow(i){const to=i==null?meadow:pos[i].clone().add(V(0,.28,.3));return tween(900,(t,f)=>{berta.position.lerpVectors(f,to,t);berta.position.y+=Math.sin(t*Math.PI)*2.5},berta.position.clone())}
 // Helvetia auf Reisen. Bei null ist sie weg. muff: Eine Regenwolke zieht über ihr auf
@@ -126,14 +128,23 @@ async function roll(s,a){const o=pieces[s].position.clone();dice.forEach((q,i)=>
 const hideDice=()=>dice.forEach(q=>q.visible=false);
 
 // ---------- Was gehört wem? Eigene Orte leuchten, der Rest tritt zurück ----------
-let hell=null,vorher=null;const schau=[],lampen=new T.Group();S.add(lampen);
+let hell=null,vorher=null,hoch=null;const schau=[],lampen=new T.Group();S.add(lampen);
 const rahmen=(()=>{const f=(w,h,r)=>{const s=new T.Shape();s.moveTo(-w/2+r,-h/2);s.lineTo(w/2-r,-h/2);s.absarc(w/2-r,-h/2+r,r,-Math.PI/2,0);s.lineTo(w/2,h/2-r);s.absarc(w/2-r,h/2-r,r,0,Math.PI/2);s.lineTo(-w/2+r,h/2);s.absarc(-w/2+r,h/2-r,r,Math.PI/2,Math.PI);s.lineTo(-w/2,-h/2+r);s.absarc(-w/2+r,-h/2+r,r,Math.PI,Math.PI*1.5);return s},a=f(3.75,3.2,.5);a.holes.push(f(3.12,2.57,.28));const g=new T.ExtrudeGeometry(a,{depth:.16,bevelEnabled:false,curveSegments:6});g.rotateX(-Math.PI/2);
   const m=new T.PlaneGeometry(1,1,1,1),P=[],U=[],I=[],w=3.6,h=3.05,hh=3.4;[[-w/2,h/2],[w/2,h/2],[w/2,-h/2],[-w/2,-h/2],[-w/2,h/2]].forEach(([x,z],i)=>{P.push(x,0,z,x*1.04,hh,z*1.04);U.push(i/4,0,i/4,1);if(i<4)I.push(i*2,i*2+2,i*2+1,i*2+1,i*2+2,i*2+3)});const s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(P,3));s.setAttribute('uv',new T.Float32BufferAttribute(U,2));s.setIndex(I);return{g,s}})();
 const schein=canvas(4,64,x=>{const g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,.75)');x.fillStyle=g;x.fillRect(0,0,4,64)});
 // Dunkler Schleier vor der Kamera; was leuchtet, wird danach nochmals darüber gezeichnet
-let hellc='';const schleier=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshBasicMaterial({color:'#07131a',transparent:true,opacity:.56,depthTest:false,depthWrite:false,toneMapped:false}));schleier.position.z=-20;schleier.renderOrder=900;schleier.visible=false;cam.add(schleier);S.add(cam);
-// l: Felder, c: Farbe. null schaltet aus. Solange es leuchtet, zeigt die Kamera das ganze Brett und lässt sich frei bewegen
-function leuchte(l,c){if(l&&!hell){vorher=[C.tx,C.tz,C.zoom];C.tx=C.tz=0;C.zoom=1}if(!l&&vorher){[C.tx,C.tz,C.zoom]=vorher;vorher=null}
+let hellc='',hellf=null;const schleier=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshBasicMaterial({color:'#07131a',transparent:true,opacity:.56,depthTest:false,depthWrite:false,toneMapped:false}));schleier.position.z=-20;schleier.renderOrder=900;schleier.visible=false;cam.add(schleier);S.add(cam);
+// Holt eine Figur vor den Schleier: eigene Kopie des Materials, vorher wird die Tiefe gelöscht, damit nichts sie verdeckt
+const tiefe=new T.Mesh(new T.PlaneGeometry(.01,.01),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));tiefe.renderOrder=905;tiefe.frustumCulled=false;tiefe.visible=false;tiefe.onBeforeRender=r=>r.clearDepth();S.add(tiefe);
+const kreis=new T.Group();kreis.visible=false;S.add(kreis);
+function hebe(s){if(hoch){for(const[m,alt]of hoch.alt){const neu=[].concat(m.material);m.material=alt;m.renderOrder=0;setTimeout(()=>neu.forEach(x=>x.dispose()),600)}hoch.p.scale.setScalar(1);hoch.p.userData.nadel.renderOrder=50;hoch=null}
+  const p=s==null?null:pieces[s];tiefe.visible=kreis.visible=!!p;if(!p)return;const alt=[];
+  p.userData.sets[name].traverse(m=>{if(!m.isMesh)return;alt.push([m,m.material]);const f=x=>{const y=x.clone();y.transparent=true;return y};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material);m.renderOrder=906});
+  kreis.children.forEach(m=>m.material.dispose());kreis.clear();for(const[r,b2,c,o]of[[W<821?2.1:1.6,.2,'#ffffff',903],[W<821?2.1:1.6,.11,p.userData.c,904]]){const m=new T.Mesh(new T.TorusGeometry(r,b2,8,40),new T.MeshBasicMaterial({color:c,transparent:true,depthTest:false,toneMapped:false}));m.rotation.x=Math.PI/2;m.renderOrder=o;kreis.add(m)}
+  p.scale.setScalar(W<821?3.2:2.4);p.userData.nadel.renderOrder=907;kreis.position.copy(p.position).setY(.42);hoch={p,alt}}
+schau.push(t=>{if(hoch){kreis.position.copy(hoch.p.position).setY(.42);kreis.scale.setScalar(1+.12*Math.sin(t*4))}});
+// l: Felder, c: Farbe, s: Figur. null schaltet aus. Solange es leuchtet, zeigt die Kamera das ganze Brett und lässt sich frei bewegen
+function leuchte(l,c,s=null){hebe(l?s:null);hellf=s;if(l&&!hell){vorher=[C.tx,C.tz,C.zoom];C.tx=C.tz=0;C.zoom=1}if(!l&&vorher){[C.tx,C.tz,C.zoom]=vorher;vorher=null}
   hell=l;hellc=c;schleier.visible=!!l;const weg=lampen.children.flatMap(g=>g.children.map(m=>m.material));lampen.clear();setTimeout(()=>weg.forEach(m=>m.dispose()),600); // später, damit die Shader beim Weiterspringen erhalten bleiben
   
   for(const i of l||[]){const g=new T.Group(),neu=(geo,m,y,o,k=1)=>{const q=new T.Mesh(geo,m);q.position.y=y;q.scale.set(k,1,k);q.renderOrder=o;g.add(q);return q},f=(x,o={})=>new T.MeshBasicMaterial({color:x,transparent:true,toneMapped:false,...o});g.position.set(pos[i].x,.03,pos[i].z);g.scale.setScalar(TS);
@@ -205,13 +216,14 @@ function size(){W=innerWidth;H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H}
 addEventListener('resize',size);size();
 function setInset(l,t,r,b){inset=[l,t,r,b]}
 function fitD(){const w=Math.max(120,W-inset[0]-inset[2]),h=Math.max(120,H-inset[1]-inset[3]),t=Math.tan(cam.fov/2*Math.PI/180)*2;return Math.max((C.wide?75:66)/(t*w/H),(C.flat?46:40)/(t*h/H))}
-let snap=true,snap2=5,fr=0;
+let snap=true,snap2=5,fr=0;const rand=[0,0,0,0];
 function step(now){for(let i=tw.length-1;i>=0;i--){const a=tw[i],u=Math.min(1,(now-a.t0)/a.ms);a.fn(Math.max(0,u),a.from);if(u>=1){tw.splice(i,1);a.r()}}}
 // Im Hintergrund ruht requestAnimationFrame. Bewegungen trotzdem abschliessen, sonst steht das Online-Spiel für alle
 setInterval(()=>{if(document.hidden)step(performance.now())},120);
 function frame(now){const t=now/1000;step(now);
   let tx=C.tx,tz=C.tz,dist=fitD()/C.zoom;if(C.follow&&!hell){const q=C.ort>=0?pos[C.ort]:pieces[C.fs]?.position;if(C.ort===-1){tx=tz=0;dist=fitD()}else if(q){tx=q.x*.92;tz=q.z;dist=Math.min(dist,(W<821?48:42)/C.zoom);if(C.ort>=0){tx=q.x;dist*=.66}}}
-  const e=calm||snap?1:.07;snap=false;for(const[k2,v]of[['tx',tx],['tz',tz],['dist',dist],['pol',C.flat?.001:C.pol],['az',C.flat?0:C.az]])cur[k2]+=(v-cur[k2])*e;
+  const e=calm||snap?1:.07;snap=false;for(const[k2,v]of[['tx',tx],['tz',tz],['dist',dist],['pol',C.flat?.001:C.pol],['az',C.flat?0:C.az]])cur[k2]+=(v-cur[k2])*e;for(let i=0;i<4;i++)rand[i]+=(inset[i]-rand[i])*(e===1?1:.14);
+  pieces.forEach((p,i)=>{const n=p?.userData.nadel;if(!n)return;const an=hoch?hoch.p===p:C.fs===i,px=(hoch&&an?50:an?42:30)*(W<821?.8:1),k=px*2*Math.tan(cam.fov/2*Math.PI/180)/H/p.scale.x;n.scale.set(k*.8,k,1);n.position.y=(st?.bills.length?2.05:1.75)+(an&&!calm?Math.abs(Math.sin(t*3.2))*.45:0)});
   if(tw.length||snap2-->0||++fr%4===0)R.shadowMap.needsUpdate=true;
   if(st){
     // Von oben gesehen würden hohe Häuser über die Ortsnamen kippen
@@ -219,7 +231,9 @@ function frame(now){const t=now/1000;step(now);
     if(st.bills.length){const f=Math.min(1,Math.max(0,1-cur.pol/.3)),lean=((Math.PI/2-cur.pol)*.5)*(1-f)+1.5*f;for(const b of st.bills){b.rotation.set(-lean,cur.az,0,'YXZ');b.scale.setScalar((b.userData.s||1)*(1-.42*f))}berta.rotation.y=0}else berta.rotation.y=calm?0:Math.sin(t*.5)*.5;if(!calm)st.anim.forEach(f=>f(t))}
   if(!calm)schau.forEach(f=>f(t));
   const s=Math.sin(cur.pol);cam.position.set(cur.tx+Math.sin(cur.az)*s*cur.dist,Math.cos(cur.pol)*cur.dist,cur.tz+Math.cos(cur.az)*s*cur.dist);const bb=beben*beben*.9;cam.position.x+=Math.sin(now*.061)*bb;cam.position.z+=Math.sin(now*.047+1)*bb;cam.up.set(0,1,0);cam.lookAt(cur.tx,0,cur.tz);
-  cam.setViewOffset(W,H,-(inset[0]-inset[2])/2,-(inset[1]-inset[3])/2,W,H);R.render(S,cam);requestAnimationFrame(frame)}
+  cam.setViewOffset(W,H,-(rand[0]-rand[2])/2,-(rand[1]-rand[3])/2,W,H);R.render(S,cam);requestAnimationFrame(frame)}
+// Wo ist ein Feld (Zahl) oder eine Figur ({s}) auf dem Bildschirm?
+function punkt(o){const q=typeof o==='number'?pos[o]?.clone().setY(.6):pieces[o?.s]?.position.clone();if(!q)return null;if(typeof o!=='number')q.y+=2.4;q.project(cam);return[(q.x+1)/2*W,(1-q.y)/2*H]}
 const ptr=new Map();let moved=0,pinch=0,onPick=()=>{};
 const lim=(v,a,b)=>Math.min(b,Math.max(a,v)),zoom=f=>C.zoom=lim(C.zoom*f,.7,4);
 const ort=e=>C.kopf?[W-e.clientX,H-e.clientY]:[e.clientX,e.clientY]; // Bild steht kopf, wenn das Gerät flach zwischen zwei Leuten liegt
@@ -230,9 +244,9 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
 function pan(dx,dy){const f=cur.dist*.6/H;if(C.follow&&!hell)return;C.tx=lim(C.tx-dx*f,-30,30);C.tz=lim(C.tz-dy*f,-20,20)}
 const ray=new T.Raycaster();
 function up(e){if(ptr.delete(e.pointerId)&&e.type==='pointerup'&&moved<8&&!ptr.size&&st){const[x,y]=ort(e);ray.setFromCamera(new T.Vector2(x/W*2-1,1-y/H*2),cam);
-  for(const h of ray.intersectObjects([st.root,berta,...(helvetia.visible?[helvetia]:[]),...pieces.filter(Boolean)],true)){let o=h.object;while(o&&o.userData.tile==null&&!o.userData.joke)o=o.parent;if(o){onPick(o.userData);break}if(h.object.userData.ground)break}}pinch=0}
+  for(const h of ray.intersectObjects([st.root,berta,...(helvetia.visible?[helvetia]:[]),...pieces.filter(Boolean)],true)){let o=h.object;while(o&&o.userData.tile==null&&!o.userData.joke&&o.userData.sitz==null)o=o.parent;if(o){onPick(o.userData);break}if(h.object.userData.ground)break}}pinch=0}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0012))},{passive:false});
 requestAnimationFrame(frame);
-return Object.assign(api,{C,zoom,setInset,setTile,setStyle,addPiece,clearPieces,place,hop,fly,roll,hideDice,setCow,setHelvetia,calm,portrait,zustand,effekt,leuchte,pick:f=>onPick=f,pos,info:R.info,style:()=>name});
+return Object.assign(api,{C,zoom,setInset,setTile,setStyle,addPiece,clearPieces,place,hop,fly,roll,hideDice,setCow,setHelvetia,calm,portrait,zustand,effekt,leuchte,punkt,pick:f=>onPick=f,pos,info:R.info,style:()=>name});
 })();
